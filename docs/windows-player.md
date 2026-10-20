@@ -1,0 +1,33 @@
+# Windows laptop playback
+
+Target: the user's dedicated Windows laptop, attached to the room TV, with a normal full-screen browser. Exact Windows version and browser are pending. These are setup instructions, not changes already applied to that laptop.
+
+## Local review on this development machine
+
+From the repository folder, install with `npm ci`, then run `npm run dev`. Open the localhost URL reported by Vite. The developer server is intended for local development; it is not the production hosting server.
+
+`localhost` means the computer opening the browser. The Windows laptop cannot load this development machine's localhost address unless the project is also run on Windows or a separate, deliberately configured LAN route is provided. For the eventual homelab deployment, the Windows laptop will open the supplied HTTPS domain instead.
+
+## Initial TV setup
+
+1. Connect the laptop to power and to the TV by HDMI. Set the TV output to **3840 × 2160** at a supported refresh rate, using the screen's native aspect ratio and no overscan. Confirm the HDMI port/cable/adapter can deliver that output. Windows scaling and browser zoom affect sharpness; inspect the original logo at the actual screen, and use 100% browser zoom as the starting point.
+2. Use a dedicated persistent Edge or Chrome profile. Pairing/caching in a later version will rely on that profile; avoid InPrivate/Incognito. Open the display URL, move it to the TV, and press **F11** for normal full-screen playback.
+3. Set plugged-in screen/sleep timeouts for display hours so the TV session remains visible. Disable the screensaver and decide lid-close behavior if operating closed, while keeping the laptop ventilated. Organization policy may restrict these settings. [Microsoft power settings](https://support.microsoft.com/en-gb/windows/experience/power-battery/power-settings-in-windows-11).
+4. Suppress desktop notifications during display hours. Schedule OS/browser updates outside room hours, retain normal updates, and check that the screen resumes correctly afterward.
+5. After choosing the browser and Windows account, add launch-at-sign-in through Startup or Task Scheduler and verify the URL, browser profile, screen placement, and full-screen restoration. A startup task after login does not itself log Windows in. Record whether restart recovery can be automatic or needs a staff sign-in; do not weaken a managed device's login policy without its owner's direction.
+
+## Kiosk mode is a separate choice
+
+Normal full-screen browsing is sufficient for this draft. Edge kiosk mode is an alternative with separate session and restart behavior; test it with future pairing/caching before adoption. Microsoft documents the full-screen kiosk command, InPrivate operation, and the need for a separate mechanism to restart a closed browser. Do not assume kiosk mode preserves device cookies or provides a watchdog. [Edge kiosk documentation](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-configure-kiosk-mode).
+
+## Commissioning checklist
+
+- Run all four slides and verify the normal two-minute timing and smooth fades through a complete eight-minute loop.
+- See both social platforms on successive loops; both sources take 16 minutes to appear under the proposed alternation.
+- Read calendar and channel labels from the room's normal seating distance.
+- Verify today's highlight in Purdue local time, including a laptop whose OS timezone differs.
+- Test browser close/reopen, Windows restart/sign-in, HDMI unplug/replug, Wi-Fi outage/recovery, and TV power/input restoration.
+- When real sources are added, verify tokens never reach the browser and unavailable/stale states are clear.
+- Leave the player running overnight before treating it as unattended signage.
+
+The current skeleton contains no true source sync or guaranteed offline/reboot recovery. Those require the later backend and commissioning work described in [architecture](architecture.md).
