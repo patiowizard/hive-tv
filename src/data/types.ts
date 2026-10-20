@@ -1,0 +1,45 @@
+import type { CalendarEvent } from '../lib/calendar.ts';
+import type { Platform } from '../lib/schedule.ts';
+
+/**
+ * Adapter contract between the player and whatever supplies its content.
+ * The browser only ever receives display-ready fields; tokens, secrets and
+ * raw API payloads stay on the server (see docs/architecture.md).
+ */
+
+/** not-configured: no source wired up yet. ok: last sync succeeded (the list may still be empty). unavailable: sync has failed for too long to trust old content. */
+export type SourceStatus = 'not-configured' | 'ok' | 'unavailable';
+
+export interface SocialPost {
+  platform: Platform;
+  id: string;
+  /** Public URL of the post; the QR code points here. */
+  permalink: string;
+  /** ISO 8601 instant. */
+  publishedAt: string;
+  /** Verbatim caption, already trimmed to display length by the server. */
+  caption: string;
+  mediaUrl: string;
+  mediaAlt: string;
+  /** Server-generated QR image for `permalink` (black on a white quiet zone). Never generated in the browser. */
+  qrImageUrl: string;
+}
+
+export interface SlackMessage {
+  id: string;
+  authorName: string;
+  /** ISO 8601 instant. */
+  postedAt: string;
+  /** Plain text after the server has resolved mentions. Rendered as text, never as HTML. */
+  text: string;
+}
+
+export interface DisplayData {
+  social: { status: SourceStatus; latest: Record<Platform, SocialPost | null> };
+  calendar: { status: SourceStatus; events: CalendarEvent[] };
+  slack: { status: SourceStatus; announcements: SlackMessage[]; socialEvents: SlackMessage[] };
+}
+
+export interface DisplayDataSource {
+  load(signal: AbortSignal): Promise<DisplayData>;
+}
