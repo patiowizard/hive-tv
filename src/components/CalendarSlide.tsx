@@ -14,6 +14,7 @@ function emptyMessage(status: DisplayData['calendar']['status'], eventCount: num
 export function CalendarSlide({ data, now }: { data: DisplayData['calendar']; now: number }) {
   const { timeZone } = displayConfig;
   const week = weekOf(now, timeZone);
+  const crossesYear = week[0]!.year !== week[6]!.year;
   const showEvents = data.status === 'ok';
   const grouped = eventsByDay(showEvents ? data.events : [], week, timeZone);
   const visibleEvents = [...grouped.values()].reduce((count, list) => count + list.length, 0);
@@ -24,8 +25,8 @@ export function CalendarSlide({ data, now }: { data: DisplayData['calendar']; no
       <EdgeDecor />
       <header className="slide-head">
         <span className="tab">This week</span>
-        <h2 className="headline">
-          {formatWeekRange(week)} <span className="gold">{week[0]!.year}</span>
+        <h2 className={`headline${crossesYear ? ' headline--year-range' : ''}`}>
+          {formatWeekRange(week)} {!crossesYear && <span className="gold">{week[0]!.year}</span>}
         </h2>
       </header>
 

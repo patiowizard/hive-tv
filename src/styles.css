@@ -49,13 +49,14 @@ ul, ol { list-style: none; }
 .tab {
   display: inline-flex; align-items: center; height: 112px; padding: 0 76px;
   background: var(--gold); color: var(--black);
-  font: 700 64px/1 'Barlow Condensed', sans-serif; letter-spacing: 0.16em; text-transform: uppercase;
+  font: 700 86px/1 'Barlow Condensed', sans-serif; letter-spacing: 0.16em; text-transform: uppercase;
   clip-path: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
 }
 
 .headline {
   font: italic 700 240px/0.95 'Barlow Condensed', sans-serif; text-transform: uppercase; color: var(--white);
 }
+.headline--year-range { font-size: 190px; }
 
 .slide-head { position: absolute; left: 200px; top: 170px; display: flex; flex-direction: column; align-items: flex-start; gap: 44px; }
 
@@ -88,14 +89,14 @@ ul, ol { list-style: none; }
 .media__empty svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .media__empty .slant polygon { fill-opacity: 0.55; }
 .media__empty-title { position: relative; font: italic 700 190px/0.95 'Barlow Condensed', sans-serif; text-transform: uppercase; color: var(--gold); }
-.media__empty-note { position: relative; margin-top: 36px; font: 600 72px/1.1 'Barlow', sans-serif; color: var(--white); }
+.media__empty-note { position: relative; margin-top: 36px; font: 600 86px/1.1 'Barlow', sans-serif; color: var(--white); }
 .media__underline { position: absolute; left: 0; bottom: -40px; width: 192px; height: 10px; background: var(--gold); }
 
 .post { position: absolute; left: 1760px; top: 240px; width: 1880px; height: 1689px; display: flex; flex-direction: column; }
 .post__handle { margin-top: 40px; font: 400 128px/1.05 'Archivo Black', sans-serif; color: var(--gold); }
-.post__date { margin-top: 56px; font: 600 72px/1.1 'Barlow', sans-serif; color: var(--steam); }
+.post__date { margin-top: 56px; font: 600 86px/1.1 'Barlow', sans-serif; color: var(--steam); }
 .post__caption {
-  margin-top: 40px; max-width: 1760px; font: 500 84px/1.2 'Barlow', sans-serif; color: var(--white);
+  margin-top: 40px; max-width: 1760px; font: 500 86px/1.2 'Barlow', sans-serif; color: var(--white);
   display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
 }
 .post__caption--empty { margin-top: 56px; max-width: 1500px; color: var(--steam); }
@@ -115,17 +116,17 @@ ul, ol { list-style: none; }
 .week { position: absolute; left: 200px; top: 700px; width: 3440px; height: 1060px; display: grid; grid-template-columns: repeat(7, 1fr); }
 .day { position: relative; padding: 44px 36px 0; border-top: 10px solid var(--gold); border-left: 5px solid var(--steel); min-width: 0; }
 .day:last-child { border-right: 5px solid var(--steel); }
-.day__name { font: 700 84px/1 'Barlow Condensed', sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
+.day__name { font: 700 86px/1 'Barlow Condensed', sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
 .day__number { margin-top: 12px; font: 400 220px/1 'Archivo Black', sans-serif; color: var(--white); }
 .day__events { margin-top: 48px; display: grid; gap: 40px; }
-.event__time { display: block; font: 600 64px/1.1 'Barlow', sans-serif; color: var(--gold); }
+.event__time { display: block; font: 600 86px/1.1 'Barlow', sans-serif; color: var(--gold); }
 .event__title {
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
-  margin-top: 8px; font: 500 72px/1.1 'Barlow', sans-serif; color: var(--white);
+  margin-top: 8px; font: 500 86px/1.1 'Barlow', sans-serif; color: var(--white);
 }
-.event__more { font: 600 64px/1.1 'Barlow', sans-serif; color: var(--steam); }
+.event__more { font: 600 86px/1.1 'Barlow', sans-serif; color: var(--steam); }
 
-.day--today { margin-top: -64px; padding-top: 108px; background: var(--gold); border-top: 0; border-left-color: var(--gold); }
+.day--today { margin-top: -108px; padding-top: 152px; background: var(--gold); border-top: 0; border-left-color: var(--gold); }
 .day--today + .day { border-left-color: var(--gold); }
 .day--today .day__name,
 .day--today .day__number,
@@ -133,9 +134,9 @@ ul, ol { list-style: none; }
 .day--today .event__title,
 .day--today .event__more { color: var(--black); }
 .day__flag {
-  position: absolute; left: 0; top: 0; right: 0; height: 64px; display: flex; align-items: center; justify-content: center;
+  position: absolute; left: 0; top: 0; right: 0; height: 108px; display: flex; align-items: center; justify-content: center;
   background: var(--black); color: var(--gold); border: 5px solid var(--gold); border-bottom: 0;
-  font: 700 48px/1 'Barlow Condensed', sans-serif; letter-spacing: 0.3em; text-transform: uppercase;
+  font: 700 86px/1 'Barlow Condensed', sans-serif; letter-spacing: 0.3em; text-transform: uppercase;
 }
 
 .cal-note {
@@ -150,14 +151,14 @@ ul, ol { list-style: none; }
 .channel__name { font: 400 140px/1 'Archivo Black', sans-serif; color: var(--white); white-space: nowrap; }
 .channel__body { flex: 1; min-height: 0; display: flex; align-items: flex-start; padding-top: 96px; overflow: hidden; }
 .channel__empty { max-width: 1380px; font: 500 96px/1.15 'Barlow', sans-serif; color: var(--white); }
-.channel__empty-label { margin-bottom: 28px; font: 700 64px/1 'Barlow Condensed', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold); }
+.channel__empty-label { margin-bottom: 28px; font: 700 86px/1 'Barlow Condensed', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold); }
 
 .messages { display: grid; gap: 56px; }
 .message__meta { display: flex; align-items: baseline; gap: 36px; }
-.message__author { font: 400 72px/1.1 'Archivo Black', sans-serif; color: var(--white); }
-.message__time { font: 600 64px/1.1 'Barlow', sans-serif; color: var(--railway); }
+.message__author { font: 400 86px/1.1 'Archivo Black', sans-serif; color: var(--white); }
+.message__time { font: 600 86px/1.1 'Barlow', sans-serif; color: var(--railway); }
 .message__text {
-  margin-top: 12px; font: 500 76px/1.15 'Barlow', sans-serif; color: var(--white);
+  margin-top: 12px; font: 500 86px/1.15 'Barlow', sans-serif; color: var(--white);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 

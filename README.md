@@ -9,7 +9,7 @@ A four-slide, full-screen slideshow for the HIVE main-room TV. React + TypeScrip
 Needs Node 22.18 or newer.
 
 ```sh
-npm install
+npm ci
 npm run dev        # http://127.0.0.1:5173  (loopback only, fails if the port is taken)
 npm run build      # typecheck + production build into dist/
 npm run preview    # serve dist/ at http://127.0.0.1:4173
@@ -62,7 +62,7 @@ src/lib/schedule.ts      slot/fade/loop maths, platform alternation, preview ste
 src/lib/calendar.ts      Monday-start week, today, local midnight, event-to-day grouping
 src/lib/params.ts        URL parameter validation
 src/data/types.ts        the adapter contract: DisplayData and DisplayDataSource
-src/data/sample.ts       blank sample data (edit it to preview real-looking content)
+src/data/sample.ts       blank sample data (replace only with approved real content)
 src/components/          Stage, the four slides, Decor (honeycomb + 77° slants), PreviewControls
 src/hooks/               playback clock, data polling, reduced motion, stage scaling
 src/styles.css           all styling on the 3840×2160 stage, Purdue palette only
@@ -81,7 +81,7 @@ Tokens and credentials (Slack, Microsoft Graph, Meta, LinkedIn) belong on the ba
 - No integrations, backend, authentication, admin screen, or deployment. The blank sample source is the only data.
 - QR codes are not generated here. The slide shows a labelled "Post QR" placeholder until a post supplies a server-made QR image.
 - Calendar days show up to five events and Slack columns up to three messages (two lines each); crowded real content will need layout tuning against real data.
-- Layout is verified in a desktop browser at 16:9 and one other aspect ratio, not yet on the actual TV, player laptop or from across the room.
+- Layout is verified at 3840×2160 and 1600×1000 in a desktop browser, not yet on the actual TV, player laptop or from across the room. See [verification](docs/verification.md) for checks and limits.
 
 ## More documentation
 
@@ -90,3 +90,5 @@ Tokens and credentials (Slack, Microsoft Graph, Meta, LinkedIn) belong on the ba
 - [docs/pending-inputs.md](docs/pending-inputs.md)
 - [docs/windows-player.md](docs/windows-player.md)
 - [docs/architecture.md](docs/architecture.md)
+- [docs/social.md](docs/social.md)
+- [docs/verification.md](docs/verification.md)
