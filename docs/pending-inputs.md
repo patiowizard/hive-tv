@@ -43,3 +43,7 @@ Updated 2026-10-20. Keep unresolved choices as placeholders in the local draft. 
 6. Review the concrete homelab deployment proposal and commission the actual 4K TV and Windows player.
 
 An integration is connected only after a real read test passes. Empty placeholders are not evidence that there are no events, posts, or channel messages.
+
+## Density tuning once connected
+
+User feedback: the first draft's text was too big and left too much of the TV unused; captions should show more and multiple Slack messages should fit each column. The revised draft uses smaller headings, eight caption lines and up to four two-line messages per channel. Review actual post lengths, Slack messages, calendar load and room viewing distance before settling pagination, truncation and final text scale. Treat this as direction for this TV display, not a global HIVE brand change.

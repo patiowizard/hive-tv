@@ -9,4 +9,6 @@
 - Accelerated real-browser playback: intermediate crossfade opacity observed, next loop social changes to LinkedIn, pause works, and manual slide jumps work.
 - Calendar: correct current day, and a separate fixed-date browser check confirms the December 2026–January 2027 heading includes both years once and fits the stage.
 
+After the user's text-density feedback, the main heading is 168px (previously 240px), captions have eight lines (previously four), and Slack accommodates four two-line messages per column (previously three). A temporary browser-only layout check used the user's feedback text to fill the caption and both message lists: all four entries fit each column, and the eight-line caption clears the QR row. No test messages were saved to the application or its exported previews. Final density still needs real content and physical-room review.
+
 Limits: no live source connections, physical TV/HDMI verification, Windows configuration, overnight soak, or full real-time eight-minute browser loop has been completed. The two-minute schedule is covered by unit tests; browser timing was exercised through the bounded accelerated preview mode. This is a local skeleton, with later connections and physical commissioning documented separately.

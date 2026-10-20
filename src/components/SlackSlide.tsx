@@ -2,7 +2,7 @@ import { displayConfig } from '../config.ts';
 import type { DisplayData, SlackMessage } from '../data/types.ts';
 import { EdgeDecor } from './Decor.tsx';
 
-const MAX_MESSAGES = 3;
+const MAX_MESSAGES = 4;
 
 function formatWhen(iso: string): string {
   return new Intl.DateTimeFormat('en-US', {

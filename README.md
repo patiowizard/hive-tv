@@ -80,7 +80,7 @@ Tokens and credentials (Slack, Microsoft Graph, Meta, LinkedIn) belong on the ba
 
 - No integrations, backend, authentication, admin screen, or deployment. The blank sample source is the only data.
 - QR codes are not generated here. The slide shows a labelled "Post QR" placeholder until a post supplies a server-made QR image.
-- Calendar days show up to five events and Slack columns up to three messages (two lines each); crowded real content will need layout tuning against real data.
+- Calendar days show up to five events and Slack columns up to four messages (two lines each); crowded real content will need layout tuning against real data.
 - Layout is verified at 3840×2160 and 1600×1000 in a desktop browser, not yet on the actual TV, player laptop or from across the room. See [verification](docs/verification.md) for checks and limits.
 
 ## More documentation
