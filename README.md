@@ -1,8 +1,8 @@
-# Purdue HIVE TV (local skeleton)
+# Purdue HIVE TV
 
 A four-slide, full-screen slideshow for the HIVE main-room TV. React + TypeScript + Vite, no other runtime dependencies.
 
-**This is a skeleton.** The player, timing, layouts, brand styling and preview tools work. **No integration is connected**: no Instagram, LinkedIn, Outlook or Slack data is fetched, and nothing on screen claims to be live. The social, calendar and Slack slides show honest empty states ("Post QR", "Outlook calendar pending", "Not connected yet") until a real data source replaces the blank sample. Nothing here makes a network request beyond loading its own files; fonts and the logo art are served locally.
+The player and read-only Slack polling backend are implemented. The current configuration targets announcements only; social-events stays empty. **Live Slack is not verified yet: the installed app's bot token is still needed.** Instagram, LinkedIn and Outlook remain blank placeholders. Fonts and logo art are served locally. See [Slack setup](docs/slack.md) for app creation, permissions, private configuration and validation.
 
 ## Run it
 
@@ -12,7 +12,9 @@ Needs Node 22.18 or newer.
 npm ci
 npm run dev        # http://127.0.0.1:5173  (loopback only, fails if the port is taken)
 npm run build      # typecheck + production build into dist/
-npm run preview    # serve dist/ at http://127.0.0.1:4173
+npm start          # serve dist/ + API at http://127.0.0.1:4174
+npm run setup:slack # create private server config outside git
+npm run check:slack # validate configured Slack access; never prints message bodies
 npm test           # node:test unit tests (TypeScript runs directly on Node)
 npm run typecheck
 ```
@@ -62,26 +64,30 @@ src/lib/schedule.ts      slot/fade/loop maths, platform alternation, preview ste
 src/lib/calendar.ts      Monday-start week, today, local midnight, event-to-day grouping
 src/lib/params.ts        URL parameter validation
 src/data/types.ts        the adapter contract: DisplayData and DisplayDataSource
-src/data/sample.ts       blank sample data (replace only with approved real content)
+src/data/sample.ts       initial blank state
+src/data/api.ts          same-origin authenticated display fetch
 src/components/          Stage, the four slides, Decor (honeycomb + 77° slants), PreviewControls
 src/hooks/               playback clock, data polling, reduced motion, stage scaling
 src/styles.css           all styling on the 3840×2160 stage, Purdue palette only
+server/                  Slack polling, private config, sessions, HTTP server and tests
+scripts/                 dev launcher, private config creation and Slack checker
 tests/                   schedule, params and calendar tests
 public/                  logo art, local fonts, favicon
 ```
 
-### Connecting real sources later
+### Integration and security
 
-The player only knows `DisplayDataSource.load()` returning `DisplayData` (see `src/data/types.ts`): a social post per platform (permalink, media, caption, a server-generated QR image URL), calendar events, and Slack messages per channel, each with a status of `not-configured`, `ok` or `unavailable`. To go live, write a source that fetches those fields from the HIVE backend and pass it to `useDisplayData` in `src/App.tsx` in place of `sampleSource`. A failed refresh keeps the last good snapshot.
+`src/data/api.ts` loads display-safe data from the backend. Slack credentials are read from a protected file outside the checkout, never from `VITE_*` variables. Once Slack is configured, the browser must unlock with a separate display access code. Its signed HttpOnly cookie lasts 30 days. Private JSON is never shared-cacheable. See [architecture](docs/architecture.md) and [Slack setup](docs/slack.md).
 
-Tokens and credentials (Slack, Microsoft Graph, Meta, LinkedIn) belong on the backend only. This app has **no browser environment variables and no `.env`**, so there is nothing secret to leak into the bundle. Add a public, non-secret option to `src/config.ts` if one is ever needed.
+The connector handles workspace/bot verification, fixed channel IDs, optional social-events, recent top-level text, edits/deletions, pagination, rate limits, bounded name caching and stale expiry. It never posts to Slack. The current channel layout displays up to four recent messages per column.
 
-## Skeleton limits
+## Current limits
 
-- No integrations, backend, authentication, admin screen, or deployment. The blank sample source is the only data.
-- QR codes are not generated here. The slide shows a labelled "Post QR" placeholder until a post supplies a server-made QR image.
-- Calendar days show up to five events and Slack columns up to four messages (two lines each); crowded real content will need layout tuning against real data.
-- Layout is verified at 3840×2160 and 1600×1000 in a desktop browser, not yet on the actual TV, player laptop or from across the room. See [verification](docs/verification.md) for checks and limits.
+- No real Slack read is confirmed until the installed bot token passes validation. No source app has been created on your behalf.
+- No Microsoft/social connectors, admin UI, per-device pairing, container deployment or DNS changes.
+- Post QR is a labeled placeholder until a real post provides matching QR artwork.
+- Calendar days show up to five events; actual source density still needs room-distance review.
+- Browser layout has been checked at 3840×2160 and 1600×1000, but the physical TV, Windows startup and overnight recovery remain commissioning work. See [verification](docs/verification.md).
 
 ## More documentation
 

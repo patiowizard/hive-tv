@@ -1,38 +1,50 @@
-# Architecture and integration handoff
+# HIVE TV architecture
 
-This first draft is a local, static React/TypeScript slideshow. It contains no Outlook, Slack, Instagram, or LinkedIn connection, authentication service, persistent database, or secret handling. Empty panels are deliberate; they do not imply the upstream source is empty or connected. Do not enter service tokens into browser code or Vite environment variables.
+Updated 2026-10-21. The four-slide 4K player and a read-only Slack polling backend run locally. Slack is implemented but remains unverified against a real workspace until its installed bot token is supplied. Outlook and social sources remain empty placeholders. No deployment has been performed.
+
+## Runtime
+
+`npm run dev` starts the Node backend on loopback port 4174 and Vite on loopback port 5173; Vite proxies `/api` and `/healthz`. `npm run build` creates `dist/`. `npm start` serves that build and the API together from port 4174. Node 22.18 or newer runs TypeScript directly. No database or extra runtime package is required.
+
+The backend reads a private file outside the checkout (see [Slack setup](slack.md)), validates its fixed workspace/channel allowlist, and fetches recent channel snapshots. Only the server receives Slack credentials. The browser uses same-origin `/api/display` every ten seconds; source polling is approximately once per minute. Slack requests run even while another slide is visible.
+
+## Routes and authentication
+
+- `/`: public player shell and supplied logo/fonts/styles. Static serving is restricted to the compiled `dist/` tree; source and secret files are not served.
+- `POST /api/session`: JSON display-code exchange, same-origin checks, body limit and failed-attempt limiting. Creates a signed HttpOnly SameSite Strict cookie, Secure when an HTTPS public origin is configured.
+- `GET /api/display`: display-safe social/calendar/Slack fields. A complete Slack configuration or any nonloopback listener requires a valid display cookie.
+- `GET /api/status`: sanitized connection states, sync times, verified team ID and names of missing configuration fields. Same authentication as the feed; never tokens or message bodies.
+- `GET /healthz`: minimal unauthenticated `{ok:true}` process health, without upstream state.
+
+Private JSON has `Cache-Control: no-store`, no permissive CORS, and host/origin checks. Default incomplete localhost setup serves only empty data without a code. No private source can run until all required Slack configuration is present and authentication is enabled.
+
+The generated display code is distinct from all source credentials. Its signed browser cookie expires after 30 days; rotating the code invalidates cookies. This is basic shared-code access, not per-device pairing or an admin account system. The dedicated TV needs a persistent browser profile and periodic unlock after expiry. Per-device revocation and unattended session renewal remain later work.
+
+## Source state and retention
+
+`DisplayData` in `src/data/types.ts` is the browser contract. Slack has per-channel `not-configured`, `ok`, or `unavailable` states plus safe diagnostic codes. The optional social-events channel remains unconfigured and is never queried when its ID is blank. Empty successful history is different from an unavailable channel.
+
+Polling verifies bot/workspace identity before fetching history and revalidates hourly. Recent top-level text is fetched through fixed Slack endpoints and normalized to plain text. Each successful channel refresh replaces its in-memory snapshot. Permanent permission/authentication failures purge relevant snapshots; temporary outages retain snapshots for at most fifteen minutes. Browser API authorization loss clears content immediately; extended network failure clears it within fifteen minutes. No messages are persisted to disk. [Connector details and permissions](slack.md).
 
 ## Display contract
 
-- Native stage: **3840 × 2160**, landscape 16:9. Scale the entire stage uniformly to the viewport; letterbox other aspect ratios. The TV's physical pixel output still depends on Windows resolution/scaling, the browser, HDMI hardware, and the screen.
-- Slide 1 uses the supplied original 3840 × 2160 extended video-wall image unchanged, without additional content overlays in normal playback.
-- Four slots: logo, social, weekly calendar, and the two Slack channels together. Default slot duration is 120 seconds, with a one-second crossfade included in each slot, giving an eight-minute loop.
-- Instagram and LinkedIn alternate on successive visits to the social slot. Each eventual post must supply a matching permalink and actual QR together. An empty QR frame is not a scannable code.
-- All calendar calculations and day/week labels use `America/Indiana/Indianapolis`, regardless of Windows or server timezone. Week is Monday–Sunday.
-- Preview/manual controls are for review; default display playback remains automatic.
+- Native stage **3840 × 2160**, uniformly scaled and letterboxed.
+- Supplied original video-wall image shown unchanged, without extra logo-slide overlays.
+- Logo, social, weekly calendar, Slack together: four 120-second slots, each including its final one-second fade, for an eight-minute loop.
+- Instagram and LinkedIn alternate on successive social visits. Each future source must provide a matching post permalink/QR atomically.
+- Calendar week/day calculations use `America/Indiana/Indianapolis`, Monday–Sunday.
+- Eight caption lines and four two-line Slack excerpts per column; real-content and room-distance tuning remains open.
 
-## Adding real sources later
+## Remaining sources
 
-Add a server on the homelab that collects source data and returns only display-safe fields to the browser. Use a backend for OAuth, tokens, refresh/reconnect logic, channel/calendar restrictions, and media caching. Future connections should preserve separate status for `not configured`, `syncing`, `ready`, `stale`, and `unavailable`; a failed sync is different from an empty successful response.
+Microsoft Graph and social connectors are not implemented. They should supply display-safe fields through the same server contract, with scoped source access, bounded caching and deletion/expiry rules. See [Microsoft setup](microsoft-outlook.md), [social setup](social.md), and [pending inputs](pending-inputs.md). Generate eventual post QRs using the HIVE workspace's `tools/make_qr.py`, with a white quiet zone and decode-tested matching permalink.
 
-The frontend needs only:
+## Future homelab rollout
 
-- Social: platform, public account label, post ID, timestamp, exact caption excerpt, cached image/thumbnail, public permalink, and generated QR asset. Apply media/QR changes atomically between social visits.
-- Calendar: target calendar label, week range, and events with ID, display-safe title/location, start/end/all-day fields, and sync time. Expand recurring instances through Graph; exclude private events and unneeded bodies/attendees/join links.
-- Slack: allowlisted channel ID/name, bounded top-level messages with IDs, author display names, safe message text, timestamps, and connection state. Handle edits/deletions and deduplicate retries.
+The documented homelab uses Unraid, Cloudflare Tunnel and Nginx Proxy Manager; verify live infrastructure before choosing ports, mounts and routing. Package this server/build together in a non-root container with an editable Unraid XML template. A concrete hostname, secret mount, HTTPS route, restart policy and backup/rotation owner remain to be agreed. No server or DNS changes were made during local development.
 
-Use [Microsoft setup](microsoft-outlook.md) and [Slack setup](slack.md) to arrange read access. For social, configure owned-account Meta and LinkedIn access only when ready; the skeleton does not scrape public profiles. Track outstanding choices in [pending inputs](pending-inputs.md).
+For a nonloopback listener set an actual HTTPS `HIVE_PUBLIC_ORIGIN` and display code. Keep private API responses outside shared CDN caches. Use HTTPS on the player route; never put the access code or source token in a URL. Commission restart recovery, permission loss and outage recovery on the actual Windows laptop and 4K TV before unattended operation.
 
-Generate real post QRs with the HIVE workspace's `tools/make_qr.py`; it produces a single-path SVG. Port/package that exact generator for the backend, include a white quiet-zone mat, and decode-test final TV screenshots against the displayed permalink. Never substitute random squares or a decorative imitation QR.
+## Ownership
 
-## Hosting after the local review
-
-The existing homelab is documented as Unraid with a Cloudflare Tunnel and Nginx Proxy Manager. A future backend/frontend image must be registered through an editable Unraid XML template. No server, DNS, tunnel, account, or storage change is part of this draft.
-
-Recommended route, once the domain is provided and approved: TV browser → HTTPS hostname → existing Cloudflare Tunnel → approved host port → app container. Verify the actual live infrastructure before assigning paths/ports. Keep credentials in protected backend files outside git. A future private display must enforce device authentication for API and media requests; this static draft has no access control and is intended for localhost only.
-
-Before putting real Slack/calendar data on an internet-accessible hostname, implement read-only device pairing, separate admin authentication, no shared caching of private responses, expiry/removal of cached private content, scoped source access, and backup/restore. A public domain must not make private channel content publicly readable. These are future implementation requirements, not features claimed by this skeleton.
-
-## Provenance
-
-HIVE owns the brand reference in the parent workspace. The original artwork and font files were copied without modifying their sources. Font license files are included beside the fonts. `purduehive-dev/hivecohort` was cloned read-only on 2026-10-20 and contained no commits/files. The user then directed: “honestly, fuck it, make it in the exsting brand”. The draft therefore follows the existing HIVE brand rather than claiming a match to an unavailable frontend.
+The parent HIVE workspace owns the brand and supplied artwork/fonts. This independent app checkout owns its server, frontend and portable guides. No original brand assets were modified. The requested reference repository `purduehive-dev/hivecohort` was empty, and the user authorized using HIVE's existing brand instead.

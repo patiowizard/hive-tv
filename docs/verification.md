@@ -1,4 +1,19 @@
-# Draft verification — 2026-10-20
+# Verification
+
+## Slack backend — 2026-10-21
+
+- `npm test`: **63 passed**: the original 30 player tests, 28 injected-fetch Slack connector tests, and five configuration/HTTP/session tests.
+- `npm run build`: passed with strict TypeScript and production frontend build.
+- No real token was supplied. `npm run check:slack` reports only missing `SLACK_BOT_TOKEN` and exits with incomplete-configuration status. No Slack request is made without complete configuration.
+- Tests cover optional social-events (never requested), bot/workspace pins, pagination completeness, edit/deletion replacement, per-method Retry-After, access loss, token revocation, stale expiry, name fallback, safe text, request timeout, cancellation and non-overlapping polls.
+- HTTP tests verify unauthenticated feed/status denial, code login and cookie flags, expiry/key rotation, origin/host rejection, login rate limiting, private no-store responses, and static source/secret isolation.
+- T3 browser with temporary in-memory synthetic API responses: four announcements and zero social-events entries; second channel remains unconfigured; script-like text stays literal, creating no script elements. A subsequent API 401 clears all message nodes and shows the password unlock form. Fixtures were removed with a fresh reload.
+- Local server runs frontend and backend together. A private owner-only config file was created outside git with known workspace/channel values and a generated separate display code; no credential is included in repository files.
+
+Limits: no installed Slack app or real source read has been verified. Synthetic tests do not establish workspace policy, granted scopes or actual channel membership. No physical TV, Windows startup, homelab deployment or overnight soak was performed.
+
+## Original layout draft — 2026-10-20
+
 
 - `npm test`: **30 passed**, covering schedule/fade boundaries, loop/platform alternation, preview input validation, Purdue-local day/week calculations, DST, year/leap-day boundaries, and event-to-day grouping.
 - `npm run build`: passed, including TypeScript checking and a production Vite build.

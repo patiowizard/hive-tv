@@ -11,7 +11,7 @@ From the repository folder, install with `npm ci`, then run `npm run dev`. Open 
 ## Initial TV setup
 
 1. Connect the laptop to power and to the TV by HDMI. Set the TV output to **3840 × 2160** at a supported refresh rate, using the screen's native aspect ratio and no overscan. Confirm the HDMI port/cable/adapter can deliver that output. Windows scaling and browser zoom affect sharpness; inspect the original logo at the actual screen, and use 100% browser zoom as the starting point.
-2. Use a dedicated persistent Edge or Chrome profile. Pairing/caching in a later version will rely on that profile; avoid InPrivate/Incognito. Open the display URL, move it to the TV, and press **F11** for normal full-screen playback.
+2. Use a dedicated persistent Edge or Chrome profile. Display authentication uses that profile's cookie for 30 days; avoid InPrivate/Incognito. When prompted, enter the separate display access code from the backend private file, never the Slack token. Open the display URL, move it to the TV, and press **F11** for normal full-screen playback.
 3. Set plugged-in screen/sleep timeouts for display hours so the TV session remains visible. Disable the screensaver and decide lid-close behavior if operating closed, while keeping the laptop ventilated. Organization policy may restrict these settings. [Microsoft power settings](https://support.microsoft.com/en-gb/windows/experience/power-battery/power-settings-in-windows-11).
 4. Suppress desktop notifications during display hours. Schedule OS/browser updates outside room hours, retain normal updates, and check that the screen resumes correctly afterward.
 5. After choosing the browser and Windows account, add launch-at-sign-in through Startup or Task Scheduler and verify the URL, browser profile, screen placement, and full-screen restoration. A startup task after login does not itself log Windows in. Record whether restart recovery can be automatic or needs a staff sign-in; do not weaken a managed device's login policy without its owner's direction.
@@ -30,4 +30,4 @@ Normal full-screen browsing is sufficient for this draft. Edge kiosk mode is an 
 - When real sources are added, verify tokens never reach the browser and unavailable/stale states are clear.
 - Leave the player running overnight before treating it as unattended signage.
 
-The current skeleton contains no true source sync or guaranteed offline/reboot recovery. Those require the later backend and commissioning work described in [architecture](architecture.md).
+Slack polling is implemented; live credentials and physical commissioning are still pending. Guaranteed offline/reboot recovery is not implemented. See [architecture](architecture.md) for the current session lifetime and deployment boundary.

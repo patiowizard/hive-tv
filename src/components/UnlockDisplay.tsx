@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { EdgeDecor } from './Decor.tsx';
 
 export function UnlockDisplay() {
   const [key, setKey] = useState('');
@@ -25,6 +26,7 @@ export function UnlockDisplay() {
   }
   return (
     <main className="unlock">
+      <EdgeDecor />
       <form onSubmit={unlock} className="unlock__form">
         <h1>Unlock the display</h1>
         <label htmlFor="display-code">Display access code</label>
