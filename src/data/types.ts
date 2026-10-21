@@ -34,10 +34,22 @@ export interface SlackMessage {
   text: string;
 }
 
+export interface SlackChannelState {
+  status: SourceStatus;
+  lastSyncedAt: string | null;
+  /** Sanitized state code; never an upstream response or credential. */
+  error?: string | null;
+}
+
 export interface DisplayData {
   social: { status: SourceStatus; latest: Record<Platform, SocialPost | null> };
   calendar: { status: SourceStatus; events: CalendarEvent[] };
-  slack: { status: SourceStatus; announcements: SlackMessage[]; socialEvents: SlackMessage[] };
+  slack: {
+    status: SourceStatus;
+    announcements: SlackMessage[];
+    socialEvents: SlackMessage[];
+    channelStates?: { announcements: SlackChannelState; socialEvents: SlackChannelState };
+  };
 }
 
 export interface DisplayDataSource {

@@ -62,8 +62,8 @@ export function SlackSlide({ data }: { data: DisplayData['slack'] }) {
         </h2>
       </header>
       <div className="channels">
-        <Channel label={first.label} messages={data[first.key]} status={data.status} />
-        <Channel label={second.label} messages={data[second.key]} status={data.status} />
+        <Channel label={first.label} messages={data[first.key]} status={data.channelStates?.[first.key].status ?? data.status} />
+        <Channel label={second.label} messages={data[second.key]} status={data.channelStates?.[second.key].status ?? data.status} />
       </div>
     </section>
   );

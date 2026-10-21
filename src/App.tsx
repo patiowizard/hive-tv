@@ -6,7 +6,9 @@ import { SlackSlide } from './components/SlackSlide.tsx';
 import { SocialSlide } from './components/SocialSlide.tsx';
 import { Stage } from './components/Stage.tsx';
 import { displayConfig } from './config.ts';
-import { sampleData, sampleSource } from './data/sample.ts';
+import { sampleData } from './data/sample.ts';
+import { apiSource } from './data/api.ts';
+import { UnlockDisplay } from './components/UnlockDisplay.tsx';
 import { useDisplayData } from './hooks/useDisplayData.ts';
 import { useNow } from './hooks/useNow.ts';
 import { usePlayback } from './hooks/usePlayback.ts';
@@ -34,7 +36,7 @@ export default function App() {
   const [platformOverride, setPlatformOverride] = useState<Platform | null>(params.platform);
   const platform = platformOverride ?? platformForLoop(position.loop);
 
-  const data = useDisplayData(sampleSource, displayConfig.dataRefreshMs, sampleData);
+  const { data, locked } = useDisplayData(apiSource, displayConfig.dataRefreshMs, sampleData);
   const now = useNow(15_000);
 
   const slides = {
@@ -43,6 +45,8 @@ export default function App() {
     calendar: <CalendarSlide data={data.calendar} now={now} />,
     slack: <SlackSlide data={data.slack} />,
   };
+
+  if (locked) return <UnlockDisplay />;
 
   return (
     <>

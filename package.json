@@ -2,17 +2,22 @@
   "name": "hive-tv",
   "version": "0.1.0",
   "private": true,
-  "description": "Purdue HIVE main-room TV slideshow (local skeleton)",
+  "description": "Purdue HIVE main-room TV slideshow with a read-only Slack polling backend",
   "type": "module",
   "engines": {
     "node": ">=22.18"
   },
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/dev.mjs",
+    "dev:ui": "vite",
+    "dev:server": "node --watch server/index.ts",
+    "start": "node server/index.ts",
+    "setup:slack": "node scripts/init-config.mjs",
+    "check:slack": "node scripts/check-slack.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node --test \"tests/*.test.ts\""
+    "test": "node --test \"tests/*.test.ts\" \"server/*.test.ts\""
   },
   "dependencies": {
     "react": "^19.3.1",

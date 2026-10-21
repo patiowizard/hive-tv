@@ -3,7 +3,7 @@ import type { DisplayData, DisplayDataSource } from './types.ts';
 /**
  * Blank starting content. Nothing is connected, so nothing is invented: edit
  * these values to preview how real posts, events and messages will look.
- * Replace `sampleSource` with a server-backed adapter when integrations exist.
+ * Used as the initial blank state while the server-backed adapter loads.
  */
 export const sampleData: DisplayData = {
   social: { status: 'not-configured', latest: { instagram: null, linkedin: null } },
