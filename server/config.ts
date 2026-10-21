@@ -56,7 +56,7 @@ export function parseConfig(env: NodeJS.ProcessEnv, configPath = '(environment)'
   if (announcements && announcements === socialEvents) throw new Error('Configure two distinct Slack channel IDs');
   const displayKey = env.HIVE_DISPLAY_ACCESS_KEY?.trim() || '';
   const requireAuth = missingSlackFields.length === 0 || !loopback;
-  if (requireAuth && displayKey.length < 32) throw new Error('Set HIVE_DISPLAY_ACCESS_KEY to a random value of at least 32 characters');
+  if (requireAuth && displayKey.length < 12) throw new Error('Set HIVE_DISPLAY_ACCESS_KEY to at least 12 characters');
   if (!loopback && !publicOrigin) throw new Error('Set HIVE_PUBLIC_ORIGIN before listening beyond loopback');
   if (env.SLACK_RESOLVE_NAMES && !['true', 'false'].includes(env.SLACK_RESOLVE_NAMES)) throw new Error('SLACK_RESOLVE_NAMES must be true or false');
   const slack: SlackPollerConfig | null = missingSlackFields.length ? null : {

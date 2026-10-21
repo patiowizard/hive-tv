@@ -18,7 +18,7 @@ The backend reads a private file outside the checkout (see [Slack setup](slack.m
 
 Private JSON has `Cache-Control: no-store`, no permissive CORS, and host/origin checks. Default incomplete localhost setup serves only empty data without a code. No private source can run until all required Slack configuration is present and authentication is enabled.
 
-The generated display code is distinct from all source credentials. Its signed browser cookie expires after 30 days; rotating the code invalidates cookies. This is basic shared-code access, not per-device pairing or an admin account system. The dedicated TV needs a persistent browser profile and periodic unlock after expiry. Per-device revocation and unattended session renewal remain later work.
+The display code is distinct from all source credentials. Setup generates a random value; a custom code of at least twelve characters can be set privately. Its signed browser cookie expires after 30 days; rotating the code invalidates cookies. This is basic shared-code access, not per-device pairing or an admin account system. The dedicated TV needs a persistent browser profile and periodic unlock after expiry. Per-device revocation and unattended session renewal remain later work.
 
 ## Source state and retention
 

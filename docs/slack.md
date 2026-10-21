@@ -48,7 +48,7 @@ SLACK_ANNOUNCEMENTS_CHANNEL_ID=C0BTUAA2NVC
 SLACK_SOCIAL_EVENTS_CHANNEL_ID=
 ```
 
-Fill **only `SLACK_BOT_TOKEN`** to enable the current connection. Keep `SLACK_TEAM_ID` blank unless you want an additional known team-ID pin. The server verifies the configured workspace URL and bot identity through `auth.test` before reading history; a different workspace is rejected. The generated `HIVE_DISPLAY_ACCESS_KEY` is a separate random code for unlocking the TV browser. Do not replace it with the Slack token.
+Fill **only `SLACK_BOT_TOKEN`** to enable the current connection. Keep `SLACK_TEAM_ID` blank unless you want an additional known team-ID pin. The server verifies the configured workspace URL and bot identity through `auth.test` before reading history; a different workspace is rejected. The `HIVE_DISPLAY_ACCESS_KEY` is a separate display code for unlocking the TV browser. Setup generates a random value; you can replace it privately with a custom code of at least twelve characters. Do not replace it with the Slack token.
 
 Restart `npm run dev` after changes, then run:
 

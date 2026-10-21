@@ -18,6 +18,7 @@ test('blank setup serves placeholders; announcements alone enables authenticated
   assert.equal(result.slack?.channels.socialEvents, undefined);
   assert.deepEqual(result.missingSlackFields, []);
   assert.equal(result.slack?.pollIntervalMs, 60_000);
+  assert.equal(parseConfig({ ...configured, HIVE_DISPLAY_ACCESS_KEY: 'sample-code01' }).requireAuth, true);
 });
 
 test('invalid credentials, workspace pins, duplicate IDs and public listeners fail safely', () => {
@@ -25,7 +26,7 @@ test('invalid credentials, workspace pins, duplicate IDs and public listeners fa
     { SLACK_BOT_TOKEN: 'xoxp-not-a-bot' }, { SLACK_WORKSPACE_URL: 'https://other.example' },
     { SLACK_WORKSPACE_URL: 'https://test-workspace.slack.com/archives/C01234' },
     { SLACK_SOCIAL_EVENTS_CHANNEL_ID: configured.SLACK_ANNOUNCEMENTS_CHANNEL_ID },
-    { HIVE_DISPLAY_ACCESS_KEY: '' }, { HIVE_SERVER_HOST: '0.0.0.0' },
+    { HIVE_DISPLAY_ACCESS_KEY: '' }, { HIVE_DISPLAY_ACCESS_KEY: 'too-short' }, { HIVE_SERVER_HOST: '0.0.0.0' },
     { SLACK_POLL_SECONDS: '1' },
   ]) assert.throws(() => parseConfig({ ...configured, ...changes }));
   const remote = parseConfig({ ...configured, HIVE_SERVER_HOST: '0.0.0.0', HIVE_PUBLIC_ORIGIN: 'https://display.example' });

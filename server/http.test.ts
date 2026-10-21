@@ -9,7 +9,7 @@ import { parseConfig } from './config.ts';
 import { createDisplayServer } from './http.ts';
 import { createSession, validSession, COOKIE_NAME, sessionCookie } from './session.ts';
 
-const key = 'synthetic-display-key-'.repeat(3);
+const key = 'test-access01';
 
 test('session cookies expire, reject tampering, and rotate with the display key', () => {
   const now = 1_800_000_000_000;
