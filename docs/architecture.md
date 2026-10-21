@@ -1,6 +1,6 @@
 # HIVE TV architecture
 
-Updated 2026-10-21. The four-slide 4K player and a read-only Slack polling backend run locally. Slack is implemented but remains unverified against a real workspace until its installed bot token is supplied. Outlook and social sources remain empty placeholders. No deployment has been performed.
+Updated 2026-10-21. The four-slide 4K player and a read-only Slack polling backend run locally. Live announcements read and author names are verified against the configured HIVE workspace; the backend is polling automatically. Outlook and social sources remain empty placeholders. No deployment has been performed.
 
 ## Runtime
 

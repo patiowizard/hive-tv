@@ -1,5 +1,11 @@
 # Verification
 
+## Live announcements — 2026-10-21
+
+The user installed/invited the app and saved its bot token directly in the private external configuration. `npm run check:slack` passed for expected workspace `T0BTET3QAG7`. Restarted the combined development launcher; authenticated `/api/display` returned 200, announcements status `ok`, ten recent text messages and resolved author names. Social-events returned `not-configured` with zero messages. Anonymous `/api/display` returned 401. No token, session cookie or message body was printed or saved in repository files.
+
+This verifies real history/name read access and the running protected API. It does not verify real source edits/deletions, a full polling-cycle observation, physical TV readability or unattended restart recovery. The checks below describe earlier implementation-stage evidence.
+
 ## Slack backend — 2026-10-21
 
 - `npm test`: **63 passed**: the original 30 player tests, 28 injected-fetch Slack connector tests, and five configuration/HTTP/session tests.

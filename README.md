@@ -2,7 +2,7 @@
 
 A four-slide, full-screen slideshow for the HIVE main-room TV. React + TypeScript + Vite, no other runtime dependencies.
 
-The player and read-only Slack polling backend are implemented. The current configuration targets announcements only; social-events stays empty. **Live Slack is not verified yet: the installed app's bot token is still needed.** Instagram, LinkedIn and Outlook remain blank placeholders. Fonts and logo art are served locally. See [Slack setup](docs/slack.md) for app creation, permissions, private configuration and validation.
+The player and read-only Slack polling backend are implemented. The current configuration targets announcements only; social-events stays empty. **Live announcements access was verified on 2026-10-21.** The running backend polls automatically. Instagram, LinkedIn and Outlook remain blank placeholders. Fonts and logo art are served locally. See [Slack setup](docs/slack.md) for app creation, permissions, private configuration and validation.
 
 ## Run it
 
@@ -83,7 +83,7 @@ The connector handles workspace/bot verification, fixed channel IDs, optional so
 
 ## Current limits
 
-- No real Slack read is confirmed until the installed bot token passes validation. No source app has been created on your behalf.
+- Live announcements read and author names are verified. The user installed/invited the Slack app; the token stays in private backend configuration. Real post/edit/delete recovery and physical TV commissioning remain to test.
 - No Microsoft/social connectors, admin UI, per-device pairing, container deployment or DNS changes.
 - Post QR is a labeled placeholder until a real post provides matching QR artwork.
 - Calendar days show up to five events; actual source density still needs room-distance review.

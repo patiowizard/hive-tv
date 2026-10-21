@@ -1,6 +1,6 @@
 # Slack setup for the HIVE TV
 
-Verified against official Slack documentation on 2026-10-21. The polling backend is implemented and tested with synthetic responses. A real connection is **not verified** until the app is installed and its bot token passes `npm run check:slack`.
+Verified against official Slack documentation on 2026-10-21. The polling backend is implemented. **Live announcements access verified 2026-10-21** after the user installed/invited the app and saved its bot token privately. The checker passed for workspace `T0BTET3QAG7`; the running authenticated API returned ten recent messages with resolved names. Social-events remains unconfigured and empty. No token or message body is included in this guide.
 
 ## Confirmed destination
 

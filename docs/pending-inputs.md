@@ -24,9 +24,9 @@ Updated 2026-10-21. Keep unresolved choices as placeholders in the local draft. 
 | Microsoft approval | IT owner, registration, approved hosting, permission/scoping decision | [IT email draft and setup](microsoft-outlook.md). |
 | Microsoft identifiers | Tenant ID, client ID, service-principal object ID, mailbox/group/calendar IDs | Backend-only connector configuration to implement later. |
 | Microsoft credential | Approved certificate/credential method, expiry, rotation owner | Secure transfer/storage later; no credential collected for skeleton. |
-| Slack installation | App-install approver and installed bot token | Workspace URL is configured and pinned; token still missing. |
+| Slack installation | Credential rotation owner and future maintenance | Workspace URL is configured and pinned; live bot/workspace access verified; installation complete. |
 | Slack channels | Announcements public/private status; optional social-events ID later | Announcements `C0BTUAA2NVC`; social-events intentionally unconfigured. |
-| Slack app | Bot installation, channel membership and minimum history/name scopes | [Polling app setup](slack.md); no events/socket token needed. |
+| Slack app | Real edit/delete and outage commissioning | [Polling app setup](slack.md); no events/socket token needed. |
 | Slack content | Room-audience approval, retention period, author names, attachment/thread policy | Proposed top-level text only, last seven days. |
 | Instagram | Confirm owned professional account, app eligibility, API approval and permissions | Blank latest-post placeholder; no claim of a recent post. |
 | LinkedIn | Confirm HIVE Page/organization identifier, Page role, developer product/API access | Blank latest-post placeholder. |
@@ -48,3 +48,7 @@ An integration is connected only after a real read test passes. Empty placeholde
 ## Density tuning once connected
 
 User feedback: the first draft's text was too big and left too much of the TV unused; captions should show more and multiple Slack messages should fit each column. The revised draft uses smaller headings, eight caption lines and up to four two-line messages per channel. Review actual post lengths, Slack messages, calendar load and room viewing distance before settling pagination, truncation and final text scale. Treat this as direction for this TV display, not a global HIVE brand change.
+
+## Live Slack validation — 2026-10-21
+
+User installed/added the app and saved the token in the private external configuration. Announcements history and member-name lookup passed; the restarted backend returned ten recent messages through the authenticated display API. Social-events remains unconfigured and empty. Anonymous API access returns 401. No source messages were posted, edited or deleted for this check; those behavior tests and physical-room review remain commissioning items.
