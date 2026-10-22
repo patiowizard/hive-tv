@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync, renameSync, statSync, mkdirSync, existsSyn
 import { homedir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
+import { chromium } from 'playwright';
 
 const dir = join(process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state'), 'hive-tv');
 const tokenFile = join(dir, 'ig_token');
@@ -35,9 +36,27 @@ async function instagram() {
   const body = await r.json();
   if (!body.data?.length) throw new Error(body.error?.message || 'no posts');
   const newest = body.data.sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))[0];
-  // Reels play from the original video file; images and carousel covers use media_url.
-  // Instagram withholds media_url for reels with licensed music, so those fall back to the
-  // cover thumbnail. Download once per post; files belonging to older posts are deleted below.
+  // The public reel can still expose a playable video when the owned-media API
+  // omits media_url. Download video only: the TV is silent and doesn't need music.
+  const videoFile = `ig-${newest.id}.mp4`;
+  if (newest.media_type === 'VIDEO' && !newest.media_url && !existsSync(join(mediaDir, videoFile))) {
+    const bundled = join(dir, 'tools', 'yt-dlp');
+    const downloader = process.env.HIVE_YT_DLP || (existsSync(bundled) ? bundled : 'yt-dlp');
+    try {
+      execFileSync(downloader, ['--ignore-config', '--no-playlist', '--no-progress', '--socket-timeout', '20',
+        '--retries', '1', '--max-filesize', '95M', '-f', 'bestvideo[ext=mp4]/best[ext=mp4]',
+        '-o', join(mediaDir, videoFile + '.download'), newest.permalink], { timeout: 150_000, stdio: 'pipe' });
+      const probe = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'json',
+        join(mediaDir, videoFile + '.download')], { encoding: 'utf8', timeout: 10_000 }));
+      if (!probe.streams?.some(s => s.codec_type === 'video')) throw new Error('no video stream');
+      renameSync(join(mediaDir, videoFile + '.download'), join(mediaDir, videoFile));
+    } catch {
+      console.warn('instagram: public video unavailable; using cover and retrying next hour');
+    }
+  }
+  if (newest.media_type === 'VIDEO' && existsSync(join(mediaDir, videoFile))) {
+    return { url: newest.permalink, publishedAt: newest.timestamp, caption: newest.caption || '', media: videoFile, mediaType: 'video' };
+  }
   const video = newest.media_type === 'VIDEO' && !!newest.media_url;
   const source = newest.media_url || newest.thumbnail_url;
   const file = `ig-${newest.id}.${video ? 'mp4' : 'jpg'}`;
@@ -57,9 +76,25 @@ async function linkedin() {
   const ids = [...html.matchAll(/urn:li:activity:(\d+)/g)].map(m => BigInt(m[1]));
   if (!ids.length) throw new Error(`no posts found (HTTP ${r.status})`);
   const id = ids.reduce((a, b) => (b > a ? b : a));
+  const embed = `https://www.linkedin.com/embed/feed/update/urn:li:activity:${id}`;
+  // The third-party frame doesn't expose its height to our page. Measure the
+  // public card here, at its actual 520px layout width, so no text is clipped.
+  let embedHeight = previous.linkedin?.embed === embed ? previous.linkedin.embedHeight : undefined;
+  let browser;
+  try {
+    browser = await chromium.launch({ headless: true });
+    const page = await browser.newPage({ viewport: { width: 520, height: 650 } });
+    await page.goto(embed, { waitUntil: 'domcontentloaded', timeout: 25_000 });
+    const card = page.locator('.main-feed-activity-embed-card');
+    await card.waitFor({ timeout: 10_000 });
+    await page.waitForTimeout(2500);
+    embedHeight = await card.evaluate(el => Math.ceil(el.getBoundingClientRect().height));
+  } catch {
+    console.warn('linkedin: height measurement unavailable; retaining previous height or a 1500px fallback');
+  } finally { await browser?.close(); }
   return {
     url: `https://www.linkedin.com/feed/update/urn:li:activity:${id}/`,
-    embed: `https://www.linkedin.com/embed/feed/update/urn:li:activity:${id}`,
+    embed, embedHeight: Math.max(650, Math.min(12_000, embedHeight || 1500)),
     publishedAt: new Date(Number(id >> 22n)).toISOString(),
   };
 }

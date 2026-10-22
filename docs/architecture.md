@@ -31,13 +31,13 @@ Polling verifies bot/workspace identity before fetching history and revalidates 
 - Native stage **3840 × 2160**, uniformly scaled and letterboxed.
 - Supplied original video-wall image shown unchanged, without extra logo-slide overlays.
 - Logo, social, weekly calendar, Slack together: four 120-second slots, each including its final one-second fade, for an eight-minute loop.
-- Instagram and LinkedIn alternate on successive social visits. Each future source must provide a matching post permalink/QR atomically.
+- Instagram and LinkedIn alternate on successive social visits. The hourly fetch supplies matching post metadata/media and QR atomically.
 - Calendar week/day calculations use `America/Indiana/Indianapolis`, Monday–Sunday.
 - Eight caption lines. Slack uses full natural-height paragraphs at 57.6px body type, with 48px author names and 40.8px times on the 4K stage, per the user's request for a denser TV feed. Newest is at the bottom, older posts fade at the top. Messages taller than the column scroll slowly while Slack is visible; manual scrolling and reduced-motion preferences are respected. Gold day dividers use Purdue-local dates and Today, refreshed without a reload. Room-distance tuning remains open.
 
 ## Remaining sources
 
-Microsoft Graph and social connectors are not implemented. They should supply display-safe fields through the same server contract, with scoped source access, bounded caching and deletion/expiry rules. See [Microsoft setup](microsoft-outlook.md), [social setup](social.md), and [pending inputs](pending-inputs.md). Generate eventual post QRs using the HIVE workspace's `tools/make_qr.py`, with a white quiet zone and decode-tested matching permalink.
+Microsoft Graph is not implemented. Social connectors are implemented as an hourly local fetch; see [social operation](social.md). Remaining adapters should supply display-safe fields through the same server contract, with scoped source access, bounded caching and deletion/expiry rules. See [Microsoft setup](microsoft-outlook.md), [social setup](social.md), and [pending inputs](pending-inputs.md). Generate eventual post QRs using the HIVE workspace's `tools/make_qr.py`, with a white quiet zone and decode-tested matching permalink.
 
 ## Future homelab rollout
 

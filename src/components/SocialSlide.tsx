@@ -1,13 +1,65 @@
+import { useEffect, useRef, useState } from 'react';
 import { displayConfig } from '../config.ts';
 import type { DisplayData, SocialPost } from '../data/types.ts';
 import type { Platform } from '../lib/schedule.ts';
 import { EdgeDecor, SlantPair } from './Decor.tsx';
+import { useReducedMotion } from '../hooks/useReducedMotion.ts';
+
+function LinkedInEmbed({ post, active }: { post: SocialPost; active: boolean }) {
+  const viewport = useRef<HTMLDivElement>(null);
+  const [loaded, setLoaded] = useState(false);
+  const reduced = useReducedMotion();
+  const height = Math.max(650, Math.min(12_000, post.embedHeight || 1500));
+  useEffect(() => {
+    const el = viewport.current;
+    if (!el) return;
+    el.scrollTop = 0;
+    if (!active || !loaded || reduced) return;
+    let frame = 0;
+    let began = 0;
+    let interrupted = false;
+    const stop = () => { interrupted = true; cancelAnimationFrame(frame); };
+    const tick = (now: number) => {
+      if (interrupted) return;
+      if (!began) began = now;
+      const distance = el.scrollHeight - el.clientHeight;
+      const travel = distance / 32 * 1000;
+      const phase = (now - began) % (6000 + travel + 12_000);
+      el.scrollTop = Math.min(distance, Math.max(0, phase - 6000) * 0.032);
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    el.addEventListener('wheel', stop, { passive: true });
+    el.addEventListener('touchstart', stop, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      el.removeEventListener('wheel', stop);
+      el.removeEventListener('touchstart', stop);
+    };
+  }, [post.embedUrl, height, active, loaded, reduced]);
+  return <div className="media__embed" ref={viewport} tabIndex={0} aria-label="LinkedIn post; scroll to read">
+    <div className="media__embed-content" style={{ height: height * 2.5 }}>
+      <iframe src={post.embedUrl} title="Latest LinkedIn post" scrolling="no" style={{ height }} onLoad={() => setLoaded(true)} />
+    </div>
+  </div>;
+}
+
+function ReelVideo({ post, active }: { post: SocialPost; active: boolean }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    if (active) void video.play().catch(() => {});
+    else { video.pause(); video.currentTime = 0; }
+  }, [post.mediaUrl, active]);
+  return <video ref={ref} className="media__image" src={post.mediaUrl} muted loop playsInline preload="metadata" aria-label={post.mediaAlt} />;
+}
 
 function formatPostDate(iso: string): string {
   return new Intl.DateTimeFormat('en-US', { timeZone: displayConfig.timeZone, dateStyle: 'long' }).format(Date.parse(iso));
 }
 
-export function SocialSlide({ data, platform }: { data: DisplayData['social']; platform: Platform }) {
+export function SocialSlide({ data, platform, active }: { data: DisplayData['social']; platform: Platform; active: boolean }) {
   const account = displayConfig.accounts[platform];
   const post: SocialPost | null = data.status === 'ok' ? data.latest[platform] : null;
 
@@ -23,11 +75,9 @@ export function SocialSlide({ data, platform }: { data: DisplayData['social']; p
           <span className="tab media__tab">{account.label}</span>
           <div className="media__mat">
             {post?.embedUrl ? (
-              <div className="media__embed">
-                <iframe src={post.embedUrl} title={`Latest ${account.label} post`} scrolling="no" />
-              </div>
+              <LinkedInEmbed key={post.embedUrl} post={post} active={active} />
             ) : post?.mediaType === 'video' ? (
-              <video className="media__image" src={post.mediaUrl} autoPlay muted loop playsInline aria-label={post.mediaAlt} />
+              <ReelVideo post={post} active={active} />
             ) : post ? (
               <img className="media__image" src={post.mediaUrl} alt={post.mediaAlt} />
             ) : (

@@ -2,7 +2,7 @@
 
 A four-slide, full-screen slideshow for the HIVE main-room TV. React + TypeScript + Vite, no other runtime dependencies.
 
-The player and read-only Slack polling backend are implemented. Both Slack channels are configured and verified live: announcements and social-events. **Live announcements access was verified on 2026-10-21.** The running backend polls automatically. Instagram, LinkedIn and Outlook remain blank placeholders. Fonts and logo art are served locally. See [Slack setup](docs/slack.md) for app creation, permissions, private configuration and validation.
+The player and read-only Slack polling backend are implemented. Both Slack channels are configured and verified live: announcements and social-events. **Live announcements access was verified on 2026-10-21.** The running backend polls automatically. Instagram and LinkedIn update hourly: Instagram plays cached reels muted and looping, including the tested music-backed reel; LinkedIn uses its official embed with slow scrolling beside the QR. Outlook remains a placeholder. See [social operation and dependencies](docs/social.md). Fonts and logo art are served locally. See [Slack setup](docs/slack.md) for app creation, permissions, private configuration and validation.
 
 ## Run it
 

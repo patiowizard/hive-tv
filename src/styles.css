@@ -84,9 +84,11 @@ ul, ol { list-style: none; }
 }
 /* Height is fixed; width follows the post's own aspect (4:5 feed, 9:16 reel). */
 .media__image { display: block; height: 1625px; width: auto; max-width: 1300px; background: var(--black); }
-.media__embed { width: 1300px; height: 1625px; overflow: hidden; background: var(--white); }
-/* The LinkedIn embed lays out at phone width; render at 520 x 650 and scale 2.5x to fill the 1300 x 1625 mat. */
-.media__embed iframe { display: block; width: 520px; height: 650px; border: 0; transform: scale(2.5); transform-origin: 0 0; }
+.media__embed { width: 1300px; height: 1625px; overflow: auto; scrollbar-width: none; background: var(--white); }
+.media__embed::-webkit-scrollbar { display: none; }
+.media__embed-content { position: relative; width: 1300px; overflow: hidden; }
+/* Keep the full cross-origin card inside a scrollable local viewport. */
+.media__embed iframe { display: block; width: 520px; border: 0; transform: scale(2.5); transform-origin: 0 0; }
 .qr img[src^="data:image/svg"] { image-rendering: auto; }
 .media__empty {
   position: relative; width: 1300px; height: 1625px; overflow: hidden;

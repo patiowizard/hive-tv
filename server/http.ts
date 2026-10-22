@@ -19,7 +19,7 @@ const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js
 const STATE_DIR = join(process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state'), 'hive-tv');
 const SOCIAL_FILE = join(STATE_DIR, 'social.json');
 const MEDIA_DIR = join(STATE_DIR, 'media');
-type FetchedPost = { url: string; publishedAt: string; qr: string; embed?: string; caption?: string; media?: string; mediaType?: 'image' | 'video' } | null;
+type FetchedPost = { url: string; publishedAt: string; qr: string; embed?: string; embedHeight?: number; caption?: string; media?: string; mediaType?: 'image' | 'video' } | null;
 
 export function socialData(file = SOCIAL_FILE): DisplayData['social'] {
   let raw: Record<string, FetchedPost>;
@@ -30,7 +30,7 @@ export function socialData(file = SOCIAL_FILE): DisplayData['social'] {
     return {
       platform, id: p.url, permalink: p.url, publishedAt: p.publishedAt, caption: p.caption || '',
       mediaUrl: p.media ? `/api/media/${p.media}` : '', mediaType: p.mediaType || 'image', mediaAlt: `Latest ${platform} post`,
-      embedUrl: p.embed, qrImageUrl: p.qr,
+      embedUrl: p.embed, embedHeight: p.embedHeight, qrImageUrl: p.qr,
     };
   };
   return { status: 'ok', latest: { instagram: post('instagram'), linkedin: post('linkedin') } };

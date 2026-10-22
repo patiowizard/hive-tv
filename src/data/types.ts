@@ -24,6 +24,8 @@ export interface SocialPost {
   mediaType?: 'image' | 'video';
   /** Platform embed (iframe) URL, used for LinkedIn, which has no media API. */
   embedUrl?: string;
+  /** Full LinkedIn card height measured by the hourly fetch at 520px wide. */
+  embedHeight?: number;
   mediaAlt: string;
   /** Server-generated QR image for `permalink` (black on a white quiet zone). Never generated in the browser. */
   qrImageUrl: string;
