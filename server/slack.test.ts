@@ -45,6 +45,13 @@ function setup(
 const historyCalls = (calls: Call[]) => calls.filter((call) => call.method === 'conversations.history');
 const authCalls = (calls: Call[]) => calls.filter((call) => call.method === 'auth.test');
 
+test('full paragraph text survives beyond the old cutoff and Slack emoji render in the snapshot', async () => {
+  const content = 'Synthetic paragraph.\n\n'.repeat(700) + 'END :tada: :melting_face:';
+  const { poller } = setup(({ method }) => method === 'auth.test' ? identity() : history([message(-10, content)]));
+  await poller.refresh();
+  assert.equal(poller.snapshot().announcements[0]!.text, content.replace(':tada:', '🎉').replace(':melting_face:', '🫠'));
+});
+
 test('starts unavailable, authenticates bot/workspace, and reads only the exact two configured channels', async () => {
   const { poller, calls } = setup(({ method }) => method === 'auth.test' ? identity() : history());
   assert.equal(poller.snapshot().status, 'unavailable');

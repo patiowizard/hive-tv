@@ -1,4 +1,5 @@
 import type { DisplayData, SlackMessage, SourceStatus } from '../src/data/types.ts';
+import { renderEmoji } from './emoji.ts';
 
 export interface SlackPollerConfig {
   token: string;
@@ -369,7 +370,7 @@ export class SlackPoller {
     const parsed = stamp(ts);
     if (!parsed || parsed.micros < BigInt(Math.floor(cutoff)) * 1000n || parsed.micros > BigInt(Math.floor(at)) * 1000n) return null;
     if (message.thread_ts !== undefined && message.thread_ts !== ts) return null;
-    const content = text(message.text).slice(0, 12_000).trim();
+    const content = text(message.text).trim();
     // Controls-only or unsupported-markup-only payloads are not text-bearing
     // display messages and must not consume one of the requested top N slots.
     if (!content || !this.renderMarkup(content, new Map())) return null;
@@ -434,7 +435,7 @@ export class SlackPoller {
       if (/^mailto:/i.test(url!)) return label.join('|') || url!.slice(7);
       return '';
     });
-    return this.plain(rendered);
+    return renderEmoji(this.plain(rendered));
   }
 
   private async api(method: Method, params: Record<string, string>, parentSignal: AbortSignal): Promise<ObjectValue> {

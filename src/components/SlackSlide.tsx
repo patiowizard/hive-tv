@@ -1,8 +1,8 @@
+import { useMemo } from 'react';
 import { displayConfig } from '../config.ts';
 import type { DisplayData, SlackMessage } from '../data/types.ts';
 import { EdgeDecor } from './Decor.tsx';
-
-const MAX_MESSAGES = 4;
+import { useMessageFeed } from '../hooks/useMessageFeed.ts';
 
 function formatWhen(iso: string): string {
   return new Intl.DateTimeFormat('en-US', {
@@ -15,8 +15,11 @@ function formatWhen(iso: string): string {
   }).format(Date.parse(iso));
 }
 
-function Channel({ label, messages, status }: { label: string; messages: SlackMessage[]; status: DisplayData['slack']['status'] }) {
-  const shown = status === 'ok' ? messages.slice(0, MAX_MESSAGES) : [];
+function Channel({ label, messages, status, active }: { label: string; messages: SlackMessage[]; status: DisplayData['slack']['status']; active: boolean }) {
+  // API is newest first; the screen reads like a chat from oldest to newest.
+  const shown = useMemo(() => status === 'ok' ? [...messages].reverse() : [], [messages, status]);
+  const contentKey = JSON.stringify(shown);
+  const { ref, faded } = useMessageFeed(contentKey, active);
   const emptyLabel = status === 'not-configured' ? 'Not connected yet' : status === 'unavailable' ? 'Temporarily unavailable' : 'All quiet';
   const emptyText = status === 'ok' ? `Nothing new in ${label}.` : 'Newest messages will show here.';
 
@@ -26,14 +29,15 @@ function Channel({ label, messages, status }: { label: string; messages: SlackMe
         <span className="gold">#</span>
         {label.slice(1)}
       </h3>
-      <div className="channel__body">
+      <div className={`channel__body${faded ? ' channel__body--faded' : ''}`}>
         {shown.length === 0 ? (
           <div className="channel__empty">
             <p className="channel__empty-label">{emptyLabel}</p>
             <p>{emptyText}</p>
           </div>
         ) : (
-          <ol className="messages">
+          <div className="channel__scroll" ref={ref} tabIndex={0} aria-label={`${label} messages, newest at bottom`}>
+          <ol className="messages" aria-live="off">
             {shown.map((message) => (
               <li key={message.id}>
                 <p className="message__meta">
@@ -44,13 +48,14 @@ function Channel({ label, messages, status }: { label: string; messages: SlackMe
               </li>
             ))}
           </ol>
+          </div>
         )}
       </div>
     </div>
   );
 }
 
-export function SlackSlide({ data }: { data: DisplayData['slack'] }) {
+export function SlackSlide({ data, active = true }: { data: DisplayData['slack']; active?: boolean }) {
   const [first, second] = displayConfig.slackChannels;
   return (
     <section className="slide slide--slack">
@@ -62,8 +67,8 @@ export function SlackSlide({ data }: { data: DisplayData['slack'] }) {
         </h2>
       </header>
       <div className="channels">
-        <Channel label={first.label} messages={data[first.key]} status={data.channelStates?.[first.key].status ?? data.status} />
-        <Channel label={second.label} messages={data[second.key]} status={data.channelStates?.[second.key].status ?? data.status} />
+        <Channel label={first.label} messages={data[first.key]} status={data.channelStates?.[first.key].status ?? data.status} active={active} />
+        <Channel label={second.label} messages={data[second.key]} status={data.channelStates?.[second.key].status ?? data.status} active={active} />
       </div>
     </section>
   );

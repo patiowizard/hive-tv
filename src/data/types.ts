@@ -30,7 +30,7 @@ export interface SlackMessage {
   authorName: string;
   /** ISO 8601 instant. */
   postedAt: string;
-  /** Plain text after the server has resolved mentions. Rendered as text, never as HTML. */
+  /** Full plain text, with resolved mentions and standard Unicode emoji. Never HTML. */
   text: string;
 }
 

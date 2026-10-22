@@ -43,7 +43,7 @@ export default function App() {
     logo: <LogoSlide />,
     social: <SocialSlide data={data.social} platform={platform} />,
     calendar: <CalendarSlide data={data.calendar} now={now} />,
-    slack: <SlackSlide data={data.slack} />,
+    slack: <SlackSlide data={data.slack} active={position.slideIndex === SLIDE_IDS.indexOf('slack')} />,
   };
 
   if (locked) return <UnlockDisplay />;
