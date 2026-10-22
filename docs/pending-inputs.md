@@ -11,7 +11,7 @@ Updated 2026-10-21. Keep unresolved choices as placeholders in the local draft. 
 - Two minutes per slide; fading between slides. One second is the proposed fade duration.
 - The supplied `purduehive-dev/hivecohort` reference was empty. The user then directed use of the existing HIVE brand; no frontend-reference access is outstanding.
 - First draft used blank integrations. User subsequently authorized implementing Slack polling; Microsoft/social remain placeholders.
-- Slack workspace and announcements ID are supplied; only announcements should connect now. Keep social-events empty.
+- Both Slack channel IDs are supplied. Announcements is verified; add Hive to social-events (`C0CAWJHR7L4`) and verify that read next.
 
 ## Collect when ready
 
@@ -25,7 +25,7 @@ Updated 2026-10-21. Keep unresolved choices as placeholders in the local draft. 
 | Microsoft identifiers | Tenant ID, client ID, service-principal object ID, mailbox/group/calendar IDs | Backend-only connector configuration to implement later. |
 | Microsoft credential | Approved certificate/credential method, expiry, rotation owner | Secure transfer/storage later; no credential collected for skeleton. |
 | Slack installation | Credential rotation owner and future maintenance | Workspace URL is configured and pinned; live bot/workspace access verified; installation complete. |
-| Slack channels | Announcements public/private status; optional social-events ID later | Announcements `C0BTUAA2NVC`; social-events intentionally unconfigured. |
+| Slack channels | Social-events bot membership and real read validation | Announcements `C0BTUAA2NVC` is live; social-events `C0CAWJHR7L4` initially returned `not_in_channel`. |
 | Slack app | Real edit/delete and outage commissioning | [Polling app setup](slack.md); no events/socket token needed. |
 | Slack content | Room-audience approval, retention period, author names, attachment/thread policy | Proposed top-level text only, last seven days. |
 | Instagram | Confirm owned professional account, app eligibility, API approval and permissions | Blank latest-post placeholder; no claim of a recent post. |

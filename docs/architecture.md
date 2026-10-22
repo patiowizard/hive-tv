@@ -22,7 +22,7 @@ The display code is distinct from all source credentials. Setup generates a rand
 
 ## Source state and retention
 
-`DisplayData` in `src/data/types.ts` is the browser contract. Slack has per-channel `not-configured`, `ok`, or `unavailable` states plus safe diagnostic codes. The optional social-events channel remains unconfigured and is never queried when its ID is blank. Empty successful history is different from an unavailable channel.
+`DisplayData` in `src/data/types.ts` is the browser contract. Slack has per-channel `not-configured`, `ok`, or `unavailable` states plus safe diagnostic codes. Social-events is now configured as `C0CAWJHR7L4`; its initial read returned `not_in_channel` pending membership. The connector retries automatically. The optional social-events column can still be disabled by clearing its ID. Empty successful history is different from an unavailable channel.
 
 Polling verifies bot/workspace identity before fetching history and revalidates hourly. Recent top-level text is fetched through fixed Slack endpoints and normalized to plain text. Each successful channel refresh replaces its in-memory snapshot. Permanent permission/authentication failures purge relevant snapshots; temporary outages retain snapshots for at most fifteen minutes. Browser API authorization loss clears content immediately; extended network failure clears it within fifteen minutes. No messages are persisted to disk. [Connector details and permissions](slack.md).
 

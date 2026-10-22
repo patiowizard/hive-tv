@@ -2,7 +2,7 @@
 
 A four-slide, full-screen slideshow for the HIVE main-room TV. React + TypeScript + Vite, no other runtime dependencies.
 
-The player and read-only Slack polling backend are implemented. The current configuration targets announcements only; social-events stays empty. **Live announcements access was verified on 2026-10-21.** The running backend polls automatically. Instagram, LinkedIn and Outlook remain blank placeholders. Fonts and logo art are served locally. See [Slack setup](docs/slack.md) for app creation, permissions, private configuration and validation.
+The player and read-only Slack polling backend are implemented. Both channel IDs are configured. Announcements is live; social-events awaits adding the Hive app to its channel (`not_in_channel` on the first read). **Live announcements access was verified on 2026-10-21.** The running backend polls automatically. Instagram, LinkedIn and Outlook remain blank placeholders. Fonts and logo art are served locally. See [Slack setup](docs/slack.md) for app creation, permissions, private configuration and validation.
 
 ## Run it
 

@@ -1,5 +1,9 @@
 # Verification
 
+## Social-events configuration
+
+User supplied channel `C0CAWJHR7L4`. Added its ID to private configuration and restarted the backend. The first read-only checker kept announcements `ok` but returned social-events `not_in_channel`. Channel invitation is the outstanding action; no successful social-events read is claimed. The poller automatically retries this recoverable membership error.
+
 ## Slack text scale refinement
 
 User requested exactly 1.2× the smaller feed text. All Slack text is increased by 20%: body 48→57.6px, authors 40→48px, times 34→40.8px, day labels 44→52.8px, channel names 64→76.8px and headline 112→134.4px. Full natural-height paragraphs, bold, day labels, gold line and top fade are retained. Earlier measurements below document the preceding size.

@@ -1,13 +1,13 @@
 # Slack setup for the HIVE TV
 
-Verified against official Slack documentation on 2026-10-21. The polling backend is implemented. **Live announcements access verified 2026-10-21** after the user installed/invited the app and saved its bot token privately. The checker passed for workspace `T0BTET3QAG7`; the running authenticated API returned ten recent messages with resolved names. Social-events remains unconfigured and empty. No token or message body is included in this guide.
+Verified against official Slack documentation on 2026-10-21. The polling backend is implemented. **Live announcements access verified 2026-10-21** after the user installed/invited the app and saved its bot token privately. The checker passed for workspace `T0BTET3QAG7`; the running authenticated API returned ten recent messages with resolved names. Social-events is now configured; membership still needs to be granted before its read can be verified. No token or message body is included in this guide.
 
 ## Confirmed destination
 
 - Workspace: https://purduehivefou-wfl5726.slack.com
 - Announcements: https://purduehivefou-wfl5726.slack.com/archives/C0BTUAA2NVC
 - Announcements channel ID: `C0BTUAA2NVC`.
-- `#social-events`: supported by the code, intentionally unconfigured and empty. No API request is made for it.
+- Social-events: https://purduehivefou-wfl5726.slack.com/archives/C0CAWJHR7L4 — configured as `C0CAWJHR7L4`. Initial read returned `not_in_channel`; add **Hive** to that channel. Polling retries automatically; a live read is not yet confirmed.
 
 The screenshot and URL identify the workspace. They do not establish public/private channel status or your installation privileges. Check for a lock icon beside the channel name. A `C` channel ID alone does not establish its privacy.
 
@@ -45,7 +45,7 @@ The prepared file already includes these non-secret values:
 ```dotenv
 SLACK_WORKSPACE_URL=https://purduehivefou-wfl5726.slack.com
 SLACK_ANNOUNCEMENTS_CHANNEL_ID=C0BTUAA2NVC
-SLACK_SOCIAL_EVENTS_CHANNEL_ID=
+SLACK_SOCIAL_EVENTS_CHANNEL_ID=C0CAWJHR7L4
 ```
 
 Fill **only `SLACK_BOT_TOKEN`** to enable the current connection. Keep `SLACK_TEAM_ID` blank unless you want an additional known team-ID pin. The server verifies the configured workspace URL and bot identity through `auth.test` before reading history; a different workspace is rejected. The `HIVE_DISPLAY_ACCESS_KEY` is a separate display code for unlocking the TV browser. Setup generates a random value; you can replace it privately with a custom code of at least twelve characters. Do not replace it with the Slack token.
@@ -56,7 +56,7 @@ Restart `npm run dev` after changes, then run:
 npm run check:slack
 ```
 
-This performs real read-only requests only when configuration is complete. It prints sanitized per-channel status and verified team ID, never tokens or message bodies. Success means announcements is `ok`; social-events remaining `not-configured` is expected. Stop any running duplicate checker after validation; the normal backend owns ongoing polling.
+This performs real read-only requests only when configuration is complete. It prints sanitized per-channel status and verified team ID, never tokens or message bodies. With both IDs configured, success means both channels are `ok`. The initial social-events check returned `not_in_channel`, requiring channel membership. If the optional ID is deliberately cleared, its `not-configured` status is expected. Stop any running duplicate checker after validation; the normal backend owns ongoing polling.
 
 Open http://localhost:5173/?slide=slack&preview=1 and unlock with the **display access code** from the private file. The browser receives a signed HttpOnly session cookie valid for 30 days. Re-enter the code after expiry; rotating the display code invalidates old cookies. The browser never receives the bot token. Use the same persistent browser profile on the Windows player.
 
@@ -85,9 +85,9 @@ Open http://localhost:5173/?slide=slack&preview=1 and unlock with the **display 
 | `ok` with no messages | Check whether there are eligible top-level text posts in the configured time window. Attachments-only posts and replies are excluded. |
 | Browser shows Unlock | Enter `HIVE_DISPLAY_ACCESS_KEY`, not a Slack credential. Five failed attempts temporarily block further attempts for ten minutes. |
 
-## Enabling social-events later
+## Social-events activation
 
-Create/select the channel, approve its room-display use, add the same bot, grant any newly needed history scope and reinstall, then set `SLACK_SOCIAL_EVENTS_CHANNEL_ID` to its actual ID. Restart and rerun the checker. Until then leave the setting blank; the second column is intentionally empty.
+The user supplied social-events `C0CAWJHR7L4`, overriding the earlier request to keep it empty. The ID is saved in private configuration and the backend was restarted. Slack's first read returned `not_in_channel`; in that channel run `/invite @Hive` (select the actual app), or add it through channel details → Integrations. The existing backend retries on its normal polling interval. Once invited, rerun the checker or inspect protected status to confirm both channels are `ok`. No additional token is needed for another public channel with the already-granted history permission. If access reports `missing_scope` instead, review the appropriate channel history scope and reinstall before rechecking.
 
 ## Deployment boundary
 
