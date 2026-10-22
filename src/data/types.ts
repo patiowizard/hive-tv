@@ -26,6 +26,9 @@ export interface SocialPost {
   embedUrl?: string;
   /** Full LinkedIn card height measured by the hourly fetch at 520px wide. */
   embedHeight?: number;
+  /** Only photo posts scroll. Video posts stay positioned on their player. */
+  embedMediaType?: 'video' | 'image' | 'none' | 'unknown';
+  embedVideoTop?: number;
   mediaAlt: string;
   /** Server-generated QR image for `permalink` (black on a white quiet zone). Never generated in the browser. */
   qrImageUrl: string;

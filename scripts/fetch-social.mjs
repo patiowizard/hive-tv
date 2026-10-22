@@ -80,6 +80,8 @@ async function linkedin() {
   // The third-party frame doesn't expose its height to our page. Measure the
   // public card here, at its actual 520px layout width, so no text is clipped.
   let embedHeight = previous.linkedin?.embed === embed ? previous.linkedin.embedHeight : undefined;
+  let embedMediaType = previous.linkedin?.embed === embed ? previous.linkedin.embedMediaType : 'unknown';
+  let embedVideoTop = previous.linkedin?.embed === embed ? previous.linkedin.embedVideoTop : undefined;
   let browser;
   try {
     browser = await chromium.launch({ headless: true });
@@ -89,12 +91,24 @@ async function linkedin() {
     await card.waitFor({ timeout: 10_000 });
     await page.waitForTimeout(2500);
     embedHeight = await card.evaluate(el => Math.ceil(el.getBoundingClientRect().height));
+    const media = await card.evaluate(el => {
+      const video = el.querySelector('video');
+      if (video) return { type: 'video', top: video.getBoundingClientRect().top + window.scrollY };
+      // Exclude small avatars and reaction icons; only post-sized photos count.
+      const photos = [...el.querySelectorAll('img')].some(img => {
+        const rect = img.getBoundingClientRect();
+        return rect.width > 150 && rect.height > 100;
+      });
+      return { type: photos ? 'image' : 'none' };
+    });
+    embedMediaType = media.type;
+    embedVideoTop = media.top;
   } catch {
     console.warn('linkedin: height measurement unavailable; retaining previous height or a 1500px fallback');
   } finally { await browser?.close(); }
   return {
     url: `https://www.linkedin.com/feed/update/urn:li:activity:${id}/`,
-    embed, embedHeight: Math.max(650, Math.min(12_000, embedHeight || 1500)),
+    embed, embedHeight: Math.max(650, Math.min(12_000, embedHeight || 1500)), embedMediaType, embedVideoTop,
     publishedAt: new Date(Number(id >> 22n)).toISOString(),
   };
 }

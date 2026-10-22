@@ -13,8 +13,9 @@ function LinkedInEmbed({ post, active }: { post: SocialPost; active: boolean }) 
   useEffect(() => {
     const el = viewport.current;
     if (!el) return;
-    el.scrollTop = 0;
-    if (!active || !loaded || reduced) return;
+    el.scrollTop = active && loaded && post.embedMediaType === 'video'
+      ? Math.max(0, post.embedVideoTop || 0) * 2.5 : 0;
+    if (!active || !loaded || reduced || post.embedMediaType !== 'image') return;
     let frame = 0;
     let began = 0;
     let interrupted = false;
@@ -36,7 +37,7 @@ function LinkedInEmbed({ post, active }: { post: SocialPost; active: boolean }) 
       el.removeEventListener('wheel', stop);
       el.removeEventListener('touchstart', stop);
     };
-  }, [post.embedUrl, height, active, loaded, reduced]);
+  }, [post.embedUrl, post.embedMediaType, post.embedVideoTop, height, active, loaded, reduced]);
   return <div className="media__embed" ref={viewport} tabIndex={0} aria-label="LinkedIn post; scroll to read">
     <div className="media__embed-content" style={{ height: height * 2.5 }}>
       <iframe src={post.embedUrl} title="Latest LinkedIn post" scrolling="no" style={{ height }} onLoad={() => setLoaded(true)} />
