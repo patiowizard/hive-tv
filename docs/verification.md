@@ -1,5 +1,9 @@
 # Verification
 
+## Development proxy login
+
+Fixed Vite proxy Host preservation after a real browser login through port 5173 returned 403 while direct backend login succeeded. Vite string proxy shorthand rewrote Host to port 4174, conflicting with the browser Origin. Explicit `changeOrigin: false` is now set for development and build-preview API proxies. Browser session exchange through the development proxy now returns 200; the protected Slack slide loads after authentication. Production build passes. No origin/authentication checks were weakened.
+
 ## Live announcements — 2026-10-21
 
 The user installed/invited the app and saved its bot token directly in the private external configuration. `npm run check:slack` passed for expected workspace `T0BTET3QAG7`. Restarted the combined development launcher; authenticated `/api/display` returned 200, announcements status `ok`, ten recent text messages and resolved author names. Social-events returned `not-configured` with zero messages. Anonymous `/api/display` returned 401. No token, session cookie or message body was printed or saved in repository files.
