@@ -2,7 +2,7 @@
 
 ## Social-events configuration
 
-User supplied channel `C0CAWJHR7L4`. Added its ID to private configuration and restarted the backend. The first read-only checker kept announcements `ok` but returned social-events `not_in_channel`. Channel invitation is the outstanding action; no successful social-events read is claimed. The poller automatically retries this recoverable membership error.
+User supplied channel `C0CAWJHR7L4`. Added its ID to private configuration and restarted the backend. The first read-only checker kept announcements `ok` but returned social-events `not_in_channel`. The next automatic poll succeeded after membership was granted; protected status now reports both channels `ok`. No source messages were written or modified. This confirms live recovery from the membership error.
 
 ## Slack text scale refinement
 
