@@ -4,6 +4,7 @@ import type { DisplayData, SlackMessage } from '../data/types.ts';
 import { EdgeDecor } from './Decor.tsx';
 import { useMessageFeed } from '../hooks/useMessageFeed.ts';
 import { groupMessageDays } from '../lib/slack-days.ts';
+import { slackInlineParts } from '../lib/slack-inline.ts';
 
 function formatWhen(iso: string): string {
   return new Intl.DateTimeFormat('en-US', {
@@ -44,7 +45,7 @@ function Channel({ label, messages, status, active, now }: { label: string; mess
                   <span className="message__author">{message.authorName}</span>
                   <span className="message__time">{formatWhen(message.postedAt)}</span>
                 </p>
-                <p className="message__text">{message.text}</p>
+                <p className="message__text">{slackInlineParts(message.text).map((part, index) => part.bold ? <strong key={index}>{part.text}</strong> : part.text)}</p>
               </li>
                 ))}
               </Fragment>)}

@@ -173,6 +173,7 @@ ul, ol { list-style: none; }
   margin-top: 12px; font: 400 48px/1.35 'Barlow', 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif; color: var(--white);
   white-space: pre-wrap; overflow-wrap: anywhere;
 }
+.message__text strong { font-weight: 700; }
 
 /* ---------- ?preview=1 controls (screen chrome, not display content) ---------- */
 
