@@ -353,6 +353,14 @@ test('stale cached content expires from snapshot even without any later refresh'
   assert.equal(result.channelStates!.announcements.error, 'stale');
 });
 
+test('hides here/channel broadcasts without removing ordinary words, member mentions or addresses', async () => {
+  const content = '<!here> @channel\n\nCome here and use this channel. (@here) @channelname user@here.example <@USYNTH>';
+  const { poller } = setup(({ method }) => method === 'auth.test' ? identity() : history([message(-10, content), message(-20, '<!channel> @here')]));
+  await poller.refresh();
+  assert.equal(poller.snapshot().announcements.length, 1);
+  assert.equal(poller.snapshot().announcements[0]!.text, 'Come here and use this channel. () @channelname user@here.example @Slack member');
+});
+
 test('resolves optional names once per 24 hours and produces display-only plain text', async () => {
   const content = '<@USYNTH> <#CANNOUNCE|untrusted-label> <#COTHER|private-label> <!here> <!channel> <!everyone> '
     + '<https://example.test/target|synthetic link> <https://example.test/plain> <javascript:alert(1)> '
@@ -366,7 +374,7 @@ test('resolves optional names once per 24 hours and produces display-only plain 
   await poller.refresh();
   const entry = poller.snapshot().announcements[0]!;
   assert.equal(entry.authorName, 'Synthetic & Member');
-  assert.equal(entry.text, '@Synthetic & Member #announcements #channel here channel everyone synthetic link https://example.test/plain  synthetic date & <literal> &quot; synthetic plain content [redacted]');
+  assert.equal(entry.text, '@Synthetic & Member #announcements #channel everyone synthetic link https://example.test/plain  synthetic date & <literal> &quot; synthetic plain content [redacted]');
   assert.equal(calls.filter((call) => call.method === 'users.info').length, 1);
   clock.value += 60_000;
   await poller.refresh();

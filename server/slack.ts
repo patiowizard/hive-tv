@@ -418,7 +418,9 @@ export class SlackPoller {
   }
 
   private renderMarkup(raw: string, resolved: ReadonlyMap<string, string>): string {
-    const rendered = raw.replace(/<([^<>]*)>/g, (_, inner: string): string => {
+    const withoutBroadcasts = raw.replace(/<!(?:here|channel)>[ \t]*/g, '')
+      .replace(/(^|[\s([{])@(?:here|channel)(?![\p{L}\p{N}_])[ \t]*/gu, '$1');
+    const rendered = withoutBroadcasts.replace(/<([^<>]*)>/g, (_, inner: string): string => {
       const mention = /^@([UW][A-Z0-9]+)(?:\|.*)?$/.exec(inner);
       if (mention) return `@${resolved.get(mention[1]!) ?? 'Slack member'}`;
       const channel = /^#([CG][A-Z0-9]+)(?:\|.*)?$/.exec(inner);
@@ -427,7 +429,7 @@ export class SlackPoller {
         if (channel[1] === this.config.channels.socialEvents) return '#social-events';
         return '#channel';
       }
-      if (/^!(here|channel|everyone)$/.test(inner)) return inner.slice(1);
+      if (inner === '!everyone') return 'everyone';
       if (inner.startsWith('!date^')) return inner.includes('|') ? inner.slice(inner.indexOf('|') + 1) : 'date';
       if (inner.startsWith('!subteam^')) return inner.includes('|') ? inner.slice(inner.indexOf('|') + 1) : 'Slack group';
       const [url, ...label] = inner.split('|');
