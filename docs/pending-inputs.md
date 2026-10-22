@@ -47,7 +47,7 @@ An integration is connected only after a real read test passes. Empty placeholde
 
 ## Density tuning once connected
 
-User requested much smaller Slack text, full paragraphs, natural row heights, newest at the bottom, a soft top fade and rendered emoji. Implemented 48px body text, 40px author names and 34px times on the 4K stage, with full recent message bodies and slow scrolling for a newest message taller than its column. Days are separated by a title-style date/Today label with one gold line underneath. Here/channel broadcast mentions are hidden. This is a per-piece exception to the usual graphic size minimum. Social captions remain eight lines. Review physical viewing distance before settling the final sizes; custom workspace emoji still need a separate authorized media integration.
+User requested much smaller Slack text, full paragraphs, natural row heights, newest at the bottom, a soft top fade and rendered emoji. Implemented 57.6px body text, 48px author names and 40.8px times on the 4K stage, with full recent message bodies and slow scrolling for a newest message taller than its column. Days are separated by a title-style date/Today label with one gold line underneath. Here/channel broadcast mentions are hidden. This is a per-piece exception to the usual graphic size minimum. Social captions remain eight lines. Review physical viewing distance before settling the final sizes; custom workspace emoji still need a separate authorized media integration.
 
 ## Live Slack validation — 2026-10-21
 

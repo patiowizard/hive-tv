@@ -1,5 +1,9 @@
 # Verification
 
+## Slack text scale refinement
+
+User requested exactly 1.2× the smaller feed text. All Slack text is increased by 20%: body 48→57.6px, authors 40→48px, times 34→40.8px, day labels 44→52.8px, channel names 64→76.8px and headline 112→134.4px. Full natural-height paragraphs, bold, day labels, gold line and top fade are retained. Earlier measurements below document the preceding size.
+
 ## Full Slack messages and day dividers
 
 - 71 unit tests and production build pass, including standard emoji/aliases/skin tones, complete text beyond the old 12,000-character cutoff, broadcast removal, safe single/double-asterisk bold parsing, local-midnight grouping and DST/year behavior.

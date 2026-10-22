@@ -33,7 +33,7 @@ Polling verifies bot/workspace identity before fetching history and revalidates 
 - Logo, social, weekly calendar, Slack together: four 120-second slots, each including its final one-second fade, for an eight-minute loop.
 - Instagram and LinkedIn alternate on successive social visits. Each future source must provide a matching post permalink/QR atomically.
 - Calendar week/day calculations use `America/Indiana/Indianapolis`, Monday–Sunday.
-- Eight caption lines. Slack uses full natural-height paragraphs at 48px body type, with 40px author names and 34px times on the 4K stage, per the user's request for a denser TV feed. Newest is at the bottom, older posts fade at the top. Messages taller than the column scroll slowly while Slack is visible; manual scrolling and reduced-motion preferences are respected. Gold day dividers use Purdue-local dates and Today, refreshed without a reload. Room-distance tuning remains open.
+- Eight caption lines. Slack uses full natural-height paragraphs at 57.6px body type, with 48px author names and 40.8px times on the 4K stage, per the user's request for a denser TV feed. Newest is at the bottom, older posts fade at the top. Messages taller than the column scroll slowly while Slack is visible; manual scrolling and reduced-motion preferences are respected. Gold day dividers use Purdue-local dates and Today, refreshed without a reload. Room-distance tuning remains open.
 
 ## Remaining sources
 
