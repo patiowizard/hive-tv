@@ -1,5 +1,15 @@
 # Verification
 
+## Full Slack messages and day dividers
+
+- 71 unit tests and production build pass, including standard emoji/aliases/skin tones, complete text beyond the old 12,000-character cutoff, broadcast removal, safe single/double-asterisk bold parsing, local-midnight grouping and DST/year behavior.
+- T3 browser at a 3840×2160 CSS viewport: all twelve loaded recent messages render, newest at the bottom, no line clamp or horizontal overflow, natural row heights, and top fade only when older content is above the viewport. Live standard emoji codes are replaced with Unicode; social-events stays empty.
+- A temporary synthetic 6,021px-tall message retained its entire text and automatically scrolled after the initial reading pause. Reload removed the fixture before returning to live content. Private message bodies were not saved to QA files.
+- Live browser confirms the requested introduction phrase renders inside a bold span at weight 700, while markup remains safe React text.
+- Live day labels include Today in Barlow Condensed. Computed style confirms one gold line below the label and no line above it. Body size is 48px, an explicit user-requested exception for this TV feed.
+- Native Noto Color Emoji is available in the local review browser; Windows uses its native emoji font. Custom workspace emoji remain shortcodes.
+
+
 ## Development proxy login
 
 Fixed Vite proxy Host preservation after a real browser login through port 5173 returned 403 while direct backend login succeeded. Vite string proxy shorthand rewrote Host to port 4174, conflicting with the browser Origin. Explicit `changeOrigin: false` is now set for development and build-preview API proxies. Browser session exchange through the development proxy now returns 200; the protected Slack slide loads after authentication. Production build passes. No origin/authentication checks were weakened.

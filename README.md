@@ -63,15 +63,17 @@ src/config.ts            time zone, timing, account labels, Slack channel names 
 src/lib/schedule.ts      slot/fade/loop maths, platform alternation, preview stepping
 src/lib/calendar.ts      Monday-start week, today, local midnight, event-to-day grouping
 src/lib/params.ts        URL parameter validation
+src/lib/slack-days.ts    Purdue-local message grouping and Today labels
 src/data/types.ts        the adapter contract: DisplayData and DisplayDataSource
 src/data/sample.ts       initial blank state
 src/data/api.ts          same-origin authenticated display fetch
 src/components/          Stage, the four slides, Decor (honeycomb + 77° slants), PreviewControls
 src/hooks/               playback clock, data polling, reduced motion, stage scaling
 src/styles.css           all styling on the 3840×2160 stage, Purdue palette only
-server/                  Slack polling, private config, sessions, HTTP server and tests
-scripts/                 dev launcher, private config creation and Slack checker
-tests/                   schedule, params and calendar tests
+server/                  Slack polling, emoji normalization, private config, sessions and tests
+server/vendor/           pinned local emoji mapping and its MIT license
+scripts/                 dev launcher, private config/checker and emoji-map regeneration
+tests/                   schedule, params, calendar and message-day grouping tests
 public/                  logo art, local fonts, favicon
 ```
 
@@ -79,7 +81,7 @@ public/                  logo art, local fonts, favicon
 
 `src/data/api.ts` loads display-safe data from the backend. Slack credentials are read from a protected file outside the checkout, never from `VITE_*` variables. Once Slack is configured, the browser must unlock with a separate display access code. Its signed HttpOnly cookie lasts 30 days. Private JSON is never shared-cacheable. See [architecture](docs/architecture.md) and [Slack setup](docs/slack.md).
 
-The connector handles workspace/bot verification, fixed channel IDs, optional social-events, recent top-level text, edits/deletions, pagination, rate limits, bounded name caching and stale expiry. It never posts to Slack. The current channel layout displays up to four recent messages per column.
+The connector handles workspace/bot verification, fixed channel IDs, optional social-events, recent top-level text, edits/deletions, pagination, rate limits, bounded name caching and stale expiry. It never posts to Slack. The channel layout shows the recent message window oldest to newest, anchored at the newest post. Full paragraphs use natural heights, smaller type and a top fade. Oversized newest posts scroll slowly; day labels use Purdue local dates with Today for the current day and one gold line beneath. Standard Slack emoji render as Unicode; here/channel broadcasts are removed.
 
 ## Current limits
 

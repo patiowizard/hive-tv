@@ -47,7 +47,7 @@ An integration is connected only after a real read test passes. Empty placeholde
 
 ## Density tuning once connected
 
-User feedback: the first draft's text was too big and left too much of the TV unused; captions should show more and multiple Slack messages should fit each column. The revised draft uses smaller headings, eight caption lines and up to four two-line messages per channel. Review actual post lengths, Slack messages, calendar load and room viewing distance before settling pagination, truncation and final text scale. Treat this as direction for this TV display, not a global HIVE brand change.
+User requested much smaller Slack text, full paragraphs, natural row heights, newest at the bottom, a soft top fade and rendered emoji. Implemented 48px body text, 40px author names and 34px times on the 4K stage, with full recent message bodies and slow scrolling for a newest message taller than its column. Days are separated by a title-style date/Today label with one gold line underneath. Here/channel broadcast mentions are hidden. This is a per-piece exception to the usual graphic size minimum. Social captions remain eight lines. Review physical viewing distance before settling the final sizes; custom workspace emoji still need a separate authorized media integration.
 
 ## Live Slack validation — 2026-10-21
 
