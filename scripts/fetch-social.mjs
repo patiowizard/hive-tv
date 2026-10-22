@@ -2,11 +2,12 @@
 // Hourly: find the newest Instagram and LinkedIn post URLs and write social.json.
 // Instagram uses the account's own token (Instagram API with Instagram Login);
 // LinkedIn reads the public company page. A failed source keeps its last value.
-import { readFileSync, writeFileSync, renameSync, statSync, mkdirSync, existsSync, readdirSync, unlinkSync } from 'node:fs';
+import { readFileSync, writeFileSync, renameSync, statSync, mkdirSync, existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { fetchCarousel, pruneMedia } from './instagram-carousel.mjs';
 
 const dir = join(process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state'), 'hive-tv');
 const tokenFile = join(dir, 'ig_token');
@@ -36,6 +37,11 @@ async function instagram() {
   const body = await r.json();
   if (!body.data?.length) throw new Error(body.error?.message || 'no posts');
   const newest = body.data.sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))[0];
+  if (newest.media_type === 'CAROUSEL_ALBUM') {
+    const mediaItems = await fetchCarousel({ id: newest.id, token, mediaDir });
+    return { url: newest.permalink, publishedAt: newest.timestamp, caption: newest.caption || '',
+      media: mediaItems[0].media, mediaType: mediaItems[0].mediaType, mediaItems };
+  }
   // The public reel can still expose a playable video when the owned-media API
   // omits media_url. Download video only: the TV is silent and doesn't need music.
   const videoFile = `ig-${newest.id}.mp4`;
@@ -138,5 +144,5 @@ for (const [name, fn] of [['instagram', instagram], ['linkedin', linkedin]]) {
 }
 writeFileSync(outFile + '.tmp', JSON.stringify(result, null, 2));
 renameSync(outFile + '.tmp', outFile);
-for (const f of readdirSync(mediaDir)) if (f !== result.instagram?.media) unlinkSync(join(mediaDir, f));
+pruneMedia(mediaDir, result.instagram);
 console.log(Object.entries(result).map(([k, v]) => `${k}: ${v?.url ?? v}`).join('\n'));

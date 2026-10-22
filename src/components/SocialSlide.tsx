@@ -4,6 +4,7 @@ import type { DisplayData, SocialPost } from '../data/types.ts';
 import type { Platform } from '../lib/schedule.ts';
 import { EdgeDecor, SlantPair } from './Decor.tsx';
 import { useReducedMotion } from '../hooks/useReducedMotion.ts';
+import { InstagramCarousel } from './InstagramCarousel.tsx';
 
 function LinkedInEmbed({ post, active }: { post: SocialPost; active: boolean }) {
   const viewport = useRef<HTMLDivElement>(null);
@@ -77,6 +78,8 @@ export function SocialSlide({ data, platform, active }: { data: DisplayData['soc
           <div className="media__mat">
             {post?.embedUrl ? (
               <LinkedInEmbed key={post.embedUrl} post={post} active={active} />
+            ) : post?.mediaItems && post.mediaItems.length > 1 ? (
+              <InstagramCarousel key={post.id} items={post.mediaItems} active={active} />
             ) : post?.mediaType === 'video' ? (
               <ReelVideo post={post} active={active} />
             ) : post ? (

@@ -10,7 +10,7 @@ State lives in `${XDG_STATE_HOME:-~/.local/state}/hive-tv/`, outside git:
 
 - `ig_token`: HIVE's long-lived Instagram token, owner-only permissions. Refresh is attempted after 24 hours; revoked/expired tokens still need reauthorization.
 - `social.json`: current post URLs, dates, verbatim caption, QR and local media filename; LinkedIn also has its embed URL and measured height.
-- `media/`: only the current Instagram image or video. Downloads finish before atomic replacement of `social.json`; superseded media and partial downloads are removed afterwards. A failed source retains its prior post.
+- `media/`: all media belonging to the current Instagram post (one file for a standalone image/reel, every page for a carousel). Downloads finish before atomic replacement of `social.json`; superseded media and partial downloads are removed afterwards. A failed source retains its prior post.
 
 The authenticated backend serves social metadata and media. Byte ranges support video playback. Credentials never enter browser bundles, `VITE_*`, documentation or git.
 
@@ -19,6 +19,10 @@ The authenticated backend serves social metadata and media. Byte ranges support 
 Account: `@hive.purdue`. Instagram API with Instagram Login supplies owned-media metadata, caption, permalink and available media. The token is read from `ig_token`. Newest is selected by publication time, so pinning doesn't change the choice. [Meta's API collection](https://www.postman.com/meta/instagram/documentation/6yqw8pt/instagram-api).
 
 When a VIDEO item omits `media_url`, the fetch tries the public reel with [yt-dlp](https://github.com/yt-dlp/yt-dlp). It prefers the best MP4 video-only stream, validates that a video stream exists with `ffprobe`, then caches it. The current licensed-music reel was verified as a 1080 × 1920, 89.4-second video-only MP4. The TV plays muted and looping; leaving the slide pauses and resets it. Audio is unnecessary for the TV.
+
+Carousels: `scripts/instagram-carousel.mjs` reads every child in API order, follows pagination, and caches all pages before publishing the updated post. The TV keeps a fixed 1300 × 1625 media area and fits each page without cropping. It advances about every ten seconds with a 700ms horizontal swipe; longer albums use shorter holds so every page fits the existing two-minute slot. The last page swipes forward to the first. Caption/date/QR remain fixed. Hidden slides reset to page one and stop their timer; a hidden browser tab pauses. API polling does not restart the sequence. Reduced motion uses instant page changes. The next page must finish loading before its reading timer starts, so a slow/broken download holds the current page. Mixed carousel video pages play muted while active.
+
+A failed carousel refresh retains the previous complete post; cleanup keeps every page of the published post and deletes superseded/partial files.
 
 Requirements: `qrencode`, FFmpeg/`ffprobe`, and `yt-dlp`. On Arch/CachyOS use `yay -S --needed yt-dlp ffmpeg qrencode`. This machine's package install needed an interactive sudo password, so the verified official standalone release is installed at `~/.local/state/hive-tv/tools/yt-dlp`; that path is automatically detected. `HIVE_YT_DLP` can override the executable. The standalone file needs Python 3. Do not put binaries or downloaded media in git.
 

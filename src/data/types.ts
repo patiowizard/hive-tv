@@ -10,6 +10,13 @@ import type { Platform } from '../lib/schedule.ts';
 /** not-configured: no source wired up yet. ok: last sync succeeded (the list may still be empty). unavailable: sync has failed for too long to trust old content. */
 export type SourceStatus = 'not-configured' | 'ok' | 'unavailable';
 
+export interface SocialMediaItem {
+  id: string;
+  mediaUrl: string;
+  mediaType: 'image' | 'video';
+  mediaAlt: string;
+}
+
 export interface SocialPost {
   platform: Platform;
   id: string;
@@ -22,6 +29,8 @@ export interface SocialPost {
   mediaUrl: string;
   /** video plays muted and looping; image is a still. */
   mediaType?: 'image' | 'video';
+  /** Carousel children in the source's original order. */
+  mediaItems?: SocialMediaItem[];
   /** Platform embed (iframe) URL, used for LinkedIn, which has no media API. */
   embedUrl?: string;
   /** Full LinkedIn card height measured by the hourly fetch at 520px wide. */

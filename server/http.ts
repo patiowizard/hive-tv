@@ -19,7 +19,7 @@ const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js
 const STATE_DIR = join(process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state'), 'hive-tv');
 const SOCIAL_FILE = join(STATE_DIR, 'social.json');
 const MEDIA_DIR = join(STATE_DIR, 'media');
-type FetchedPost = { url: string; publishedAt: string; qr: string; embed?: string; embedHeight?: number; embedMediaType?: SocialPost['embedMediaType']; embedVideoTop?: number; caption?: string; media?: string; mediaType?: 'image' | 'video' } | null;
+type FetchedPost = { url: string; publishedAt: string; qr: string; embed?: string; embedHeight?: number; embedMediaType?: SocialPost['embedMediaType']; embedVideoTop?: number; caption?: string; media?: string; mediaType?: 'image' | 'video'; mediaItems?: { id: string; media: string; mediaType: 'image' | 'video' }[] } | null;
 
 export function socialData(file = SOCIAL_FILE): DisplayData['social'] {
   let raw: Record<string, FetchedPost>;
@@ -32,6 +32,8 @@ export function socialData(file = SOCIAL_FILE): DisplayData['social'] {
       mediaUrl: p.media ? `/api/media/${p.media}` : '', mediaType: p.mediaType || 'image', mediaAlt: `Latest ${platform} post`,
       embedUrl: p.embed, embedHeight: p.embedHeight, qrImageUrl: p.qr,
       embedMediaType: p.embedMediaType, embedVideoTop: p.embedVideoTop,
+      mediaItems: p.mediaItems?.map((item, index) => ({ id: item.id, mediaUrl: `/api/media/${item.media}`,
+        mediaType: item.mediaType, mediaAlt: `Instagram carousel page ${index + 1} of ${p.mediaItems!.length}` })),
     };
   };
   return { status: 'ok', latest: { instagram: post('instagram'), linkedin: post('linkedin') } };
