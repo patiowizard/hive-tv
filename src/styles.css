@@ -74,13 +74,20 @@ ul, ol { list-style: none; }
 
 /* ---------- slide 2: social ---------- */
 
-.media { position: absolute; left: 200px; top: 200px; }
+.social { position: absolute; left: 200px; top: 200px; height: 1800px; display: flex; gap: 160px; }
+.slide--social-embed .social { left: 0; right: 0; justify-content: center; }
+.media { position: relative; flex: none; align-self: flex-start; }
 .media__tab { position: absolute; left: 56px; top: -56px; z-index: 2; }
 .media__mat {
   padding: 32px; background: var(--white);
   clip-path: polygon(64px 0, 100% 0, 100% calc(100% - 64px), calc(100% - 64px) 100%, 0 100%, 0 64px);
 }
-.media__image { display: block; width: 1300px; height: 1625px; object-fit: contain; background: var(--black); }
+/* Height is fixed; width follows the post's own aspect (4:5 feed, 9:16 reel). */
+.media__image { display: block; height: 1625px; width: auto; max-width: 1300px; background: var(--black); }
+.media__embed { width: 1300px; height: 1625px; overflow: hidden; background: var(--white); }
+/* The LinkedIn embed lays out at phone width; render at 520 x 650 and scale 2.5x to fill the 1300 x 1625 mat. */
+.media__embed iframe { display: block; width: 520px; height: 650px; border: 0; transform: scale(2.5); transform-origin: 0 0; }
+.qr img[src^="data:image/svg"] { image-rendering: auto; }
 .media__empty {
   position: relative; width: 1300px; height: 1625px; overflow: hidden;
   display: flex; flex-direction: column; justify-content: center; padding: 0 340px 0 100px;
@@ -92,7 +99,8 @@ ul, ol { list-style: none; }
 .media__empty-note { position: relative; margin-top: 36px; font: 600 86px/1.1 'Barlow', sans-serif; color: var(--white); }
 .media__underline { position: absolute; left: 0; bottom: -40px; width: 192px; height: 10px; background: var(--gold); }
 
-.post { position: absolute; left: 1760px; top: 200px; width: 1880px; height: 1800px; display: flex; flex-direction: column; }
+.post { flex: none; width: 1880px; display: flex; flex-direction: column; }
+.slide--social-embed .post { width: auto; }
 .post__handle { margin-top: 24px; font: 400 96px/1.05 'Archivo Black', sans-serif; color: var(--gold); }
 .post__date { margin-top: 32px; font: 600 86px/1.1 'Barlow', sans-serif; color: var(--steam); }
 .post__caption {

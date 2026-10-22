@@ -20,6 +20,10 @@ export interface SocialPost {
   /** Verbatim caption, already trimmed to display length by the server. */
   caption: string;
   mediaUrl: string;
+  /** video plays muted and looping; image is a still. */
+  mediaType?: 'image' | 'video';
+  /** Platform embed (iframe) URL, used for LinkedIn, which has no media API. */
+  embedUrl?: string;
   mediaAlt: string;
   /** Server-generated QR image for `permalink` (black on a white quiet zone). Never generated in the browser. */
   qrImageUrl: string;

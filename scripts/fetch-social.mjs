@@ -1,0 +1,93 @@
+#!/usr/bin/env node
+// Hourly: find the newest Instagram and LinkedIn post URLs and write social.json.
+// Instagram uses the account's own token (Instagram API with Instagram Login);
+// LinkedIn reads the public company page. A failed source keeps its last value.
+import { readFileSync, writeFileSync, renameSync, statSync, mkdirSync, existsSync, readdirSync, unlinkSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
+
+const dir = join(process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state'), 'hive-tv');
+const tokenFile = join(dir, 'ig_token');
+const outFile = join(dir, 'social.json');
+const mediaDir = join(dir, 'media');
+const LINKEDIN_PAGE = 'https://www.linkedin.com/company/purdue-hive/';
+const DAY = 86_400_000;
+
+mkdirSync(mediaDir, { recursive: true });
+let previous = {};
+try { previous = JSON.parse(readFileSync(outFile, 'utf8')); } catch {}
+
+async function instagram() {
+  let token = readFileSync(tokenFile, 'utf8').trim();
+  // Long-lived tokens last 60 days; refresh about once a day so it never lapses.
+  if (Date.now() - statSync(tokenFile).mtimeMs > DAY) {
+    const r = await fetch(`https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${token}`);
+    const body = await r.json();
+    if (body.access_token) {
+      token = body.access_token;
+      writeFileSync(tokenFile + '.tmp', token, { mode: 0o600 });
+      renameSync(tokenFile + '.tmp', tokenFile);
+    } else console.warn('instagram: token refresh failed', body.error?.message);
+  }
+  const fields = 'id,media_type,media_url,thumbnail_url,caption,permalink,timestamp';
+  const r = await fetch(`https://graph.instagram.com/me/media?fields=${fields}&limit=5&access_token=${token}`);
+  const body = await r.json();
+  if (!body.data?.length) throw new Error(body.error?.message || 'no posts');
+  const newest = body.data.sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))[0];
+  // Reels play from the original video file; images and carousel covers use media_url.
+  // Instagram withholds media_url for reels with licensed music, so those fall back to the
+  // cover thumbnail. Download once per post; files belonging to older posts are deleted below.
+  const video = newest.media_type === 'VIDEO' && !!newest.media_url;
+  const source = newest.media_url || newest.thumbnail_url;
+  const file = `ig-${newest.id}.${video ? 'mp4' : 'jpg'}`;
+  if (!existsSync(join(mediaDir, file))) {
+    const media = await fetch(source);
+    if (!media.ok) throw new Error(`media download failed (HTTP ${media.status})`);
+    writeFileSync(join(mediaDir, file + '.tmp'), Buffer.from(await media.arrayBuffer()));
+    renameSync(join(mediaDir, file + '.tmp'), join(mediaDir, file));
+  }
+  return { url: newest.permalink, publishedAt: newest.timestamp, caption: newest.caption || '', media: file, mediaType: video ? 'video' : 'image' };
+}
+
+async function linkedin() {
+  const r = await fetch(LINKEDIN_PAGE, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+  const html = await r.text();
+  // Activity IDs encode their creation time, so the largest is the newest (pinned posts don't fool it).
+  const ids = [...html.matchAll(/urn:li:activity:(\d+)/g)].map(m => BigInt(m[1]));
+  if (!ids.length) throw new Error(`no posts found (HTTP ${r.status})`);
+  const id = ids.reduce((a, b) => (b > a ? b : a));
+  return {
+    url: `https://www.linkedin.com/feed/update/urn:li:activity:${id}/`,
+    embed: `https://www.linkedin.com/embed/feed/update/urn:li:activity:${id}`,
+    publishedAt: new Date(Number(id >> 22n)).toISOString(),
+  };
+}
+
+// Same output as the workspace's tools/make_qr.py: one solid path, black on transparent, no margin.
+function qrDataUri(url) {
+  const rows = execFileSync('qrencode', ['-t', 'ASCII', '-m', '0', '-l', 'M', url], { encoding: 'utf8' })
+    .split('\n').filter(Boolean).map(row => [...row].filter((_, i) => i % 2 === 0).map(c => c === '#'));
+  const n = rows.length;
+  let d = '';
+  rows.forEach((row, y) => {
+    for (let x = 0; x < n; x++) {
+      if (!row[x]) continue;
+      const start = x;
+      while (x < n && row[x]) x++;
+      d += `M${start} ${y}h${x - start}v1h-${x - start}z`;
+    }
+  });
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><path d="${d}"/></svg>`;
+  return `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
+}
+
+const result = { updatedAt: new Date().toISOString() };
+for (const [name, fn] of [['instagram', instagram], ['linkedin', linkedin]]) {
+  try { const post = await fn(); result[name] = { ...post, qr: qrDataUri(post.url) }; }
+  catch (e) { console.warn(`${name}: ${e.message}`); result[name] = previous[name] || null; }
+}
+writeFileSync(outFile + '.tmp', JSON.stringify(result, null, 2));
+renameSync(outFile + '.tmp', outFile);
+for (const f of readdirSync(mediaDir)) if (f !== result.instagram?.media) unlinkSync(join(mediaDir, f));
+console.log(Object.entries(result).map(([k, v]) => `${k}: ${v?.url ?? v}`).join('\n'));
