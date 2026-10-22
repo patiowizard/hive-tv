@@ -24,7 +24,7 @@ export interface SocialPost {
   permalink: string;
   /** ISO 8601 instant. */
   publishedAt: string;
-  /** Verbatim caption, already trimmed to display length by the server. */
+  /** Full verbatim caption, including the source's line breaks and blank lines. */
   caption: string;
   mediaUrl: string;
   /** video plays muted and looping; image is a still. */

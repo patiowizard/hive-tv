@@ -5,6 +5,7 @@ import type { Platform } from '../lib/schedule.ts';
 import { EdgeDecor, SlantPair } from './Decor.tsx';
 import { useReducedMotion } from '../hooks/useReducedMotion.ts';
 import { InstagramCarousel } from './InstagramCarousel.tsx';
+import { InstagramCaption } from './InstagramCaption.tsx';
 
 function LinkedInEmbed({ post, active }: { post: SocialPost; active: boolean }) {
   const viewport = useRef<HTMLDivElement>(null);
@@ -105,7 +106,9 @@ export function SocialSlide({ data, platform, active }: { data: DisplayData['soc
           {post ? (
             <>
               <p className="post__date">{formatPostDate(post.publishedAt)}</p>
-              {post.caption && <p className="post__caption">{post.caption}</p>}
+              {post.caption && (platform === 'instagram'
+                ? <InstagramCaption key={post.id} caption={post.caption} active={active} />
+                : <p className="post__caption">{post.caption}</p>)}
             </>
           ) : (
             <p className="post__caption post__caption--empty">The newest {account.label} post, its caption and its date show here.</p>
