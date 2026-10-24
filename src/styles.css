@@ -170,34 +170,53 @@ ul, ol { list-style: none; }
 
 /* ---------- slide 4: slack ---------- */
 
-/* Smaller Slack type is a user-requested exception for this TV feed. */
+/* Slack type sizes are a user-requested exception for this TV feed. */
 .slide--slack .slide-head { top: 120px; gap: 20px; }
 .slide--slack .headline { font-size: 134.4px; }
 .slide--slack .tab { height: 84px; padding: 0 56px; font-size: 72px; }
-.channels { position: absolute; left: 200px; top: 420px; width: 3440px; bottom: 100px; display: grid; grid-template-columns: 1fr 1fr; gap: 140px; }
-.channel { min-width: 0; min-height: 0; display: flex; flex-direction: column; padding-left: 48px; border-left: 6px solid var(--gold); }
-.channel__name { flex: none; font: 400 76.8px/1.15 'Archivo Black', sans-serif; color: var(--white); }
-.channel__body { position: relative; flex: 1; min-height: 0; margin-top: 28px; overflow: hidden; }
+.channels { position: absolute; left: 200px; top: 420px; width: 3440px; bottom: 90px; display: grid; grid-template-columns: 1fr 1fr; gap: 140px; }
+.channel { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.channel__name { flex: none; font: 400 112px/1.05 'Archivo Black', sans-serif; color: var(--white); }
+.channel__name::after { content: ''; display: block; width: 192px; height: 10px; margin-top: 28px; background: var(--gold); }
+.channel__body { position: relative; flex: 1; min-height: 0; margin-top: 12px; overflow: hidden; }
 .channel__scroll { height: 100%; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; overscroll-behavior: contain; overflow-anchor: none; }
 .channel__scroll::-webkit-scrollbar { display: none; }
-.channel__body--faded .channel__scroll { mask-image: linear-gradient(to bottom, transparent, black 90px); }
-.channel__empty { max-width: 1380px; padding-top: 36px; font: 400 57.6px/1.35 'Barlow', sans-serif; color: var(--white); }
-.channel__empty-label { margin-bottom: 20px; font: 700 48px/1.2 'Barlow Condensed', sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
+.channel__body--faded .channel__scroll { mask-image: linear-gradient(to bottom, transparent, black 140px); }
+.channel__empty { max-width: 1380px; padding-top: 48px; font: 400 68px/1.32 'Barlow', sans-serif; color: var(--white); }
+.channel__empty-label { margin-bottom: 20px; font: 700 56px/1.2 'Barlow Condensed', sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
 
-.messages { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 32px; width: 100%; min-height: 100%; padding: 40px 0 8px; }
-.message { flex: none; padding-bottom: 32px; border-bottom: 2px solid var(--steel); }
-.message:last-child { border-bottom: 0; padding-bottom: 0; }
-.message:has(+ .message-day) { border-bottom: 0; padding-bottom: 0; }
-.message-day { flex: none; padding-bottom: 20px; border-bottom: 2px solid var(--gold); text-align: center; }
-.message-day p { font: 700 52.8px/1.2 'Barlow Condensed', sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
+/* Each post is its own card, cut like the social mat; the newest per channel is gold. */
+.messages { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 40px; width: 100%; min-height: 100%; padding: 40px 0 0; }
+.message {
+  position: relative; flex: none; padding: 44px 60px 52px;
+  background: rgb(85 89 96 / 0.38); /* Steel over black */
+  clip-path: polygon(48px 0, 100% 0, 100% calc(100% - 48px), calc(100% - 48px) 100%, 0 100%, 0 48px);
+}
+.message-day { flex: none; display: flex; align-items: center; gap: 36px; padding-top: 8px; }
+.message-day::before, .message-day::after { content: ''; flex: 1; height: 3px; background: var(--aged); }
+.message-day p { flex: none; font: 700 56px/1.2 'Barlow Condensed', sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
 .message__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 28px; }
-.message__author { overflow-wrap: anywhere; font: 600 48px/1.2 'Barlow', sans-serif; color: var(--white); }
-.message__time { font: 500 40.8px/1.2 'Barlow', sans-serif; color: var(--railway); }
+.message__author { overflow-wrap: anywhere; font: 700 56px/1.2 'Barlow', sans-serif; color: var(--gold); }
+.message__time { font: 500 48px/1.2 'Barlow', sans-serif; color: var(--steam); }
 .message__text {
-  margin-top: 12px; font: 400 57.6px/1.35 'Barlow', 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif; color: var(--white);
+  margin-top: 16px; font: 400 68px/1.32 'Barlow', 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif; color: var(--white);
   white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .message__text strong { font-weight: 700; }
+
+.message--latest { padding-top: 52px; background: var(--gold); }
+.message--latest .message__meta { padding-right: 460px; }
+.message--latest .message__author,
+.message--latest .message__time,
+.message--latest .message__text { color: var(--black); }
+.message--latest .message__time { font-weight: 600; }
+.message--latest .message__text { font-size: 78px; line-height: 1.28; }
+.message__flag {
+  position: absolute; top: 0; right: 0; height: 84px; display: inline-flex; align-items: center; padding: 0 52px 0 64px;
+  background: var(--black); color: var(--gold);
+  font: 700 56px/1 'Barlow Condensed', sans-serif; letter-spacing: 0.16em; text-transform: uppercase;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, var(--slant) 100%);
+}
 
 /* ---------- ?preview=1 controls (screen chrome, not display content) ---------- */
 

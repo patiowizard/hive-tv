@@ -18,6 +18,7 @@ function Channel({ label, messages, status, active, now }: { label: string; mess
   // API is newest first; the screen reads like a chat from oldest to newest.
   const days = useMemo(() => groupMessageDays(status === 'ok' ? messages : [], now, displayConfig.timeZone), [messages, status, now]);
   const contentKey = JSON.stringify(days);
+  const latestId = days.at(-1)?.messages.at(-1)?.id;
   const { ref, faded } = useMessageFeed(contentKey, active);
   const emptyLabel = status === 'not-configured' ? 'Not connected yet' : status === 'unavailable' ? 'Temporarily unavailable' : 'All quiet';
   const emptyText = status === 'ok' ? `Nothing new in ${label}.` : 'Newest messages will show here.';
@@ -39,15 +40,19 @@ function Channel({ label, messages, status, active, now }: { label: string; mess
             <ol className="messages" aria-live="off">
               {days.map(day => <Fragment key={day.key}>
                 <li className="message-day"><p>{day.label}</p></li>
-                {day.messages.map((message) => (
-              <li className="message" key={message.id}>
+                {day.messages.map((message) => {
+                  const latest = message.id === latestId;
+                  return (
+              <li className={`message${latest ? ' message--latest' : ''}`} key={message.id}>
+                {latest && <span className="message__flag">Most recent</span>}
                 <p className="message__meta">
                   <span className="message__author">{message.authorName}</span>
                   <span className="message__time">{formatWhen(message.postedAt)}</span>
                 </p>
                 <p className="message__text">{slackInlineParts(message.text).map((part, index) => part.bold ? <strong key={index}>{part.text}</strong> : part.text)}</p>
               </li>
-                ))}
+                  );
+                })}
               </Fragment>)}
             </ol>
           </div>
