@@ -12,6 +12,7 @@ import { useDisplayData } from '../hooks/useDisplayData.ts';
 import { useNow } from '../hooks/useNow.ts';
 import { usePlayerSettings } from '../hooks/usePlayerSettings.ts';
 import { useReducedMotion } from '../hooks/useReducedMotion.ts';
+import { useScreenWakeLock } from '../hooks/useScreenWakeLock.ts';
 import { PLAYER_FADE_MS, playerPositionAt } from '../lib/player-schedule.ts';
 import { StableImage } from './StableImage.tsx';
 
@@ -52,6 +53,7 @@ function DisplayContent({ settings, clockOffset }: { settings: PlayerSettings; c
 
 /** TV surface: administration is handled remotely through /admin. */
 export default function DisplayApp() {
+  useScreenWakeLock();
   const { settings, clockOffset, locked } = usePlayerSettings();
   useEffect(() => { document.body.classList.remove('is-preview'); }, []);
   if (locked) return <UnlockDisplay />;

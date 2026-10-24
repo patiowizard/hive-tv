@@ -5,6 +5,7 @@ A 4K signage player with a separate remote control panel. React + TypeScript + V
 - **`/display`** is the TV surface. One laptop opens it full screen and sends the picture to the TVs through HDMI.
 - **`/admin`** runs on another laptop. After signing in, choose and hold any saved slide, resume rotation, edit each slide's duration, replace logo artwork, or upload event images.
 - Both talk to the same server. Changes reach open displays within about two seconds; they do not depend on the admin laptop being connected to the TVs.
+- `/display` automatically requests a screen wake lock and recovers it after returning to the tab. See [Windows playback](docs/windows-player.md) for power settings and browser/OS limits.
 
 The current rollout uses `https://hive.andresmakes.net`. Display content, including the configured Slack feed, is public at the user's request. Admin changes require a separate code. [Operation guide](docs/admin.md) · [Deployment and domain migration](docs/deployment.md) · [Agent instructions](AGENTS.md).
 
