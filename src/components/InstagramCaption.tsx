@@ -3,7 +3,9 @@ import { useReducedMotion } from '../hooks/useReducedMotion.ts';
 import { displayConfig } from '../config.ts';
 
 /** Full source caption in the existing eight-line reading area. */
-export function InstagramCaption({ caption, active }: { caption: string; active: boolean }) {
+export function InstagramCaption({ caption, active, budgetMs = displayConfig.timing.slotMs - displayConfig.timing.fadeMs }: {
+  caption: string; active: boolean; budgetMs?: number;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
   useLayoutEffect(() => {
@@ -17,6 +19,8 @@ export function InstagramCaption({ caption, active }: { caption: string; active:
     let lastTime: number | null = null;
     let end = 0;
     let speed = 0.028;
+    const startHold = Math.min(6000, budgetMs * 0.1);
+    const endHold = Math.min(12_000, budgetMs * 0.1);
     const stop = () => { interrupted = true; cancelAnimationFrame(frame); };
     const keydown = (event: KeyboardEvent) => {
       if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) stop();
@@ -26,9 +30,9 @@ export function InstagramCaption({ caption, active }: { caption: string; active:
       // A suspended/hidden tab must not jump past unread text on returning.
       if (lastTime !== null && !document.hidden) elapsed += Math.min(100, now - lastTime);
       lastTime = now;
-      const cycle = 6000 + end / speed + 12_000;
+      const cycle = startHold + end / speed + endHold;
       const phase = elapsed % cycle;
-      viewport.scrollTop = Math.min(end, Math.max(0, phase - 6000) * speed);
+      viewport.scrollTop = Math.min(end, Math.max(0, phase - startHold) * speed);
       frame = requestAnimationFrame(tick);
     };
     const measure = () => {
@@ -38,7 +42,7 @@ export function InstagramCaption({ caption, active }: { caption: string; active:
       elapsed = 0;
       lastTime = null;
       end = Math.max(0, viewport.scrollHeight - viewport.clientHeight);
-      const travelBudget = displayConfig.timing.slotMs - displayConfig.timing.fadeMs - 6000 - 12_000;
+      const travelBudget = Math.max(1, budgetMs - startHold - endHold);
       speed = Math.max(0.028, end / travelBudget);
       if (active && !reduced && end > 1) frame = requestAnimationFrame(tick);
     };
@@ -58,7 +62,7 @@ export function InstagramCaption({ caption, active }: { caption: string; active:
       viewport.removeEventListener('touchstart', stop);
       viewport.removeEventListener('keydown', keydown);
     };
-  }, [caption, active, reduced]);
+  }, [caption, active, reduced, budgetMs]);
   return <div ref={ref} className="post__caption post__caption--scroll" tabIndex={0} aria-label="Instagram caption; scroll to read">
     <p className="post__caption-text">{caption}</p>
   </div>;

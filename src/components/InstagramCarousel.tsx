@@ -20,16 +20,18 @@ function CarouselPage({ item, active, onReady }: { item: SocialMediaItem; active
   </div>;
 }
 
-export function InstagramCarousel({ items, active }: { items: SocialMediaItem[]; active: boolean }) {
+export function InstagramCarousel({ items, active, budgetMs = displayConfig.timing.slotMs - displayConfig.timing.fadeMs }: {
+  items: SocialMediaItem[]; active: boolean; budgetMs?: number;
+}) {
   const [index, setIndex] = useState(0);
   const [animate, setAnimate] = useState(false);
   const [ready, setReady] = useState<Set<string>>(() => new Set());
   const [visible, setVisible] = useState(() => !document.hidden);
   const reduced = useReducedMotion();
   const count = items.length;
-  // Fit every page into the existing two-minute social slot, even for albums
-  // longer than the twelve-page test post. Reserve the outgoing fade.
-  const pageMs = Math.min(PAGE_MS, Math.floor((displayConfig.timing.slotMs - displayConfig.timing.fadeMs) / count));
+  // Fit every page into the selected slot. The caller reserves the outgoing fade.
+  const pageMs = Math.max(1, Math.min(PAGE_MS, Math.floor(budgetMs / count)));
+  const swipeMs = Math.min(SWIPE_MS, pageMs * 0.4);
   const mediaKey = items.map(item => `${item.id}:${item.mediaUrl}`).join('|');
   const next = items[(index + 1) % count];
   const current = items[index % count];
@@ -51,12 +53,12 @@ export function InstagramCarousel({ items, active }: { items: SocialMediaItem[];
     // The extra first page lets the final swipe move forward seamlessly. Reset
     // to its identical original after the transition, never swipe backwards.
     if (index !== count) return;
-    const timer = window.setTimeout(() => { setAnimate(false); setIndex(0); }, reduced ? 0 : SWIPE_MS);
+    const timer = window.setTimeout(() => { setAnimate(false); setIndex(0); }, reduced ? 0 : swipeMs);
     return () => window.clearTimeout(timer);
-  }, [index, count, reduced]);
+  }, [index, count, reduced, swipeMs]);
 
   return <div className="carousel" role="group" aria-roledescription="carousel" aria-label={`Instagram carousel, page ${index % count + 1} of ${count}`}>
-    <div className="carousel__track" style={{ transform: `translateX(-${index * 100}%)`, transition: animate && !reduced ? `transform ${SWIPE_MS}ms cubic-bezier(.22,.61,.36,1)` : 'none' }}>
+    <div className="carousel__track" style={{ transform: `translateX(-${index * 100}%)`, transition: animate && !reduced ? `transform ${swipeMs}ms cubic-bezier(.22,.61,.36,1)` : 'none' }}>
       {[...items, items[0]!].map((item, position) => <CarouselPage key={`${item.id}-${position}`} item={item}
         active={active && visible && position === index} onReady={markReady} />)}
     </div>

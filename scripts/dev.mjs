@@ -17,7 +17,7 @@ function stop(code = 0) {
   }, 1500);
 }
 const uiEnv = { ...process.env, HIVE_API_PROXY_TARGET: `http://127.0.0.1:${config.port}` };
-for (const name of Object.keys(uiEnv)) if (name.startsWith('SLACK_') || name === 'HIVE_DISPLAY_ACCESS_KEY') delete uiEnv[name];
+for (const name of Object.keys(uiEnv)) if (name.startsWith('SLACK_') || name === 'HIVE_DISPLAY_ACCESS_KEY' || name === 'HIVE_ADMIN_ACCESS_KEY') delete uiEnv[name];
 for (const [file, env] of [['server/index.ts', process.env], ['node_modules/vite/bin/vite.js', uiEnv]]) {
   const child = spawn(process.execPath, [file], { cwd: root, stdio: 'inherit', env });
   children.push(child);

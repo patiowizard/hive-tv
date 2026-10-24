@@ -46,3 +46,15 @@ test('private config permissions and explicit environment overrides are enforced
     }
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
+
+
+test('public display is explicit and admin authentication never falls back to display credentials', () => {
+  const defaults = parseConfig(configured);
+  assert.equal(defaults.adminKey, '');
+  assert.equal(defaults.publicDisplay, false);
+  assert.equal(parseConfig({ ...configured, HIVE_PUBLIC_DISPLAY: 'true' }).publicDisplay, true);
+  assert.throws(() => parseConfig({ HIVE_PUBLIC_DISPLAY: 'yes' }), /HIVE_PUBLIC_DISPLAY/);
+  assert.throws(() => parseConfig({ HIVE_ADMIN_ACCESS_KEY: 'short' }), /HIVE_ADMIN_ACCESS_KEY/);
+  assert.throws(() => parseConfig({ HIVE_TV_STATE_DIR: 'relative/path' }), /absolute path/);
+  assert.equal(parseConfig({ HIVE_TV_STATE_DIR: '/tmp/hive-test-state' }).stateDir, '/tmp/hive-test-state');
+});

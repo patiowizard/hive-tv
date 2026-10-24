@@ -29,7 +29,7 @@ test('HTTP display protects feed and diagnostics, validates login, and isolates 
   let now = 1_800_000_000_000;
   const config = parseConfig({
     SLACK_BOT_TOKEN: 'xoxb-synthetic-test-only', SLACK_TEAM_ID: 'T0123456789',
-    SLACK_ANNOUNCEMENTS_CHANNEL_ID: 'C0123456789', HIVE_DISPLAY_ACCESS_KEY: key,
+    SLACK_ANNOUNCEMENTS_CHANNEL_ID: 'C0123456789', HIVE_DISPLAY_ACCESS_KEY: key, HIVE_TV_STATE_DIR: join(directory, 'state'),
   });
   const server = createDisplayServer(config, {
     snapshot: () => ({ status: 'ok', announcements: [{ id: '1', authorName: 'Synthetic', text: 'PRIVATE_TEST_PAYLOAD', postedAt: new Date(now).toISOString() }], socialEvents: [] }),
@@ -78,7 +78,10 @@ test('HTTP display protects feed and diagnostics, validates login, and isolates 
       assert.equal(response.status, 404);
       assert.doesNotMatch(await response.text(), /NOT_PUBLIC/);
     }
-    assert.match(await (await request('/')).text(), /Player/);
+    assert.equal((await request('/')).status, 302);
+    assert.equal((await request('/')).headers.get('location'), '/display');
+    for (const path of ['/display', '/admin']) assert.match(await (await request(path)).text(), /Player/);
+    assert.equal((await request('/unknown')).status, 404);
     now += 31 * 86400_000;
     assert.equal((await request('/api/display', { headers: { Cookie: cookie } })).status, 401);
     for (let i = 0; i < 5; i++) assert.equal((await login('wrong')).status, 401);

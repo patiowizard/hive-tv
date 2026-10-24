@@ -7,7 +7,7 @@ import { useReducedMotion } from '../hooks/useReducedMotion.ts';
 import { InstagramCarousel } from './InstagramCarousel.tsx';
 import { InstagramCaption } from './InstagramCaption.tsx';
 
-function LinkedInEmbed({ post, active }: { post: SocialPost; active: boolean }) {
+function LinkedInEmbed({ post, active, budgetMs }: { post: SocialPost; active: boolean; budgetMs: number }) {
   const viewport = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState(false);
   const reduced = useReducedMotion();
@@ -26,9 +26,12 @@ function LinkedInEmbed({ post, active }: { post: SocialPost; active: boolean }) 
       if (interrupted) return;
       if (!began) began = now;
       const distance = el.scrollHeight - el.clientHeight;
-      const travel = distance / 32 * 1000;
-      const phase = (now - began) % (6000 + travel + 12_000);
-      el.scrollTop = Math.min(distance, Math.max(0, phase - 6000) * 0.032);
+      const startHold = Math.min(6000, budgetMs * 0.1);
+      const endHold = Math.min(12_000, budgetMs * 0.1);
+      const speed = Math.max(0.032, distance / Math.max(1, budgetMs - startHold - endHold));
+      const travel = distance / speed;
+      const phase = (now - began) % (startHold + travel + endHold);
+      el.scrollTop = Math.min(distance, Math.max(0, phase - startHold) * speed);
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
@@ -39,7 +42,7 @@ function LinkedInEmbed({ post, active }: { post: SocialPost; active: boolean }) 
       el.removeEventListener('wheel', stop);
       el.removeEventListener('touchstart', stop);
     };
-  }, [post.embedUrl, post.embedMediaType, scrolls, height, active, loaded, reduced]);
+  }, [post.embedUrl, post.embedMediaType, scrolls, height, active, loaded, reduced, budgetMs]);
   return <div className="media__embed" ref={viewport} tabIndex={0} aria-label="LinkedIn post; scroll to read">
     <div className="media__embed-content" style={{ height: height * 2.5 }}>
       <iframe src={post.embedUrl} title="Latest LinkedIn post" scrolling="no" style={{ height }} onLoad={() => setLoaded(true)} />
@@ -62,7 +65,9 @@ function formatPostDate(iso: string): string {
   return new Intl.DateTimeFormat('en-US', { timeZone: displayConfig.timeZone, dateStyle: 'long' }).format(Date.parse(iso));
 }
 
-export function SocialSlide({ data, platform, active }: { data: DisplayData['social']; platform: Platform; active: boolean }) {
+export function SocialSlide({ data, platform, active, budgetMs = displayConfig.timing.slotMs - displayConfig.timing.fadeMs }: {
+  data: DisplayData['social']; platform: Platform; active: boolean; budgetMs?: number;
+}) {
   const account = displayConfig.accounts[platform];
   const post: SocialPost | null = data.status === 'ok' ? data.latest[platform] : null;
 
@@ -74,7 +79,7 @@ export function SocialSlide({ data, platform, active }: { data: DisplayData['soc
         <EdgeDecor />
         <div className="linkedin">
           <div className="media__mat linkedin__card">
-            <LinkedInEmbed key={post.embedUrl} post={post} active={active} />
+            <LinkedInEmbed key={post.embedUrl} post={post} active={active} budgetMs={budgetMs} />
           </div>
           <div className="linkedin__aside">
             <span className="tab">{account.label}</span>
@@ -106,7 +111,7 @@ export function SocialSlide({ data, platform, active }: { data: DisplayData['soc
           <span className="tab media__tab">{account.label}</span>
           <div className="media__mat">
             {post?.mediaItems && post.mediaItems.length > 1 ? (
-              <InstagramCarousel key={post.id} items={post.mediaItems} active={active} />
+              <InstagramCarousel key={post.id} items={post.mediaItems} active={active} budgetMs={budgetMs} />
             ) : post?.mediaType === 'video' ? (
               <ReelVideo post={post} active={active} />
             ) : post ? (
@@ -133,7 +138,7 @@ export function SocialSlide({ data, platform, active }: { data: DisplayData['soc
             <>
               <p className="post__date">{formatPostDate(post.publishedAt)}</p>
               {post.caption && (platform === 'instagram'
-                ? <InstagramCaption key={post.id} caption={post.caption} active={active} />
+                ? <InstagramCaption key={post.id} caption={post.caption} active={active} budgetMs={budgetMs} />
                 : <p className="post__caption">{post.caption}</p>)}
             </>
           ) : (

@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { fetchCarousel, pruneMedia } from './instagram-carousel.mjs';
 
-const dir = join(process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state'), 'hive-tv');
+const dir = process.env.HIVE_TV_STATE_DIR || join(process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state'), 'hive-tv');
 const tokenFile = join(dir, 'ig_token');
 const outFile = join(dir, 'social.json');
 const mediaDir = join(dir, 'media');

@@ -1,0 +1,15 @@
+.git
+node_modules
+dist
+coverage
+*.log
+.env
+.env.*
+!.env.example
+*.token
+server.env
+ig_token
+social.json
+media
+state
+exports

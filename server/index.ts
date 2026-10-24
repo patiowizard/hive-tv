@@ -12,6 +12,8 @@ try {
   server.listen(config.port, config.host, () => {
     console.log(`HIVE TV backend ready on ${config.host}:${config.port}`);
     console.log(config.slack ? 'Slack polling configured; check /api/status after unlocking the display.' : `Slack not configured. Missing: ${config.missingSlackFields.join(', ')}`);
+    console.log(config.publicDisplay ? 'Display content is public; administration requires its separate key.' : 'Display uses the configured access policy.');
+    console.log(config.adminKey ? 'Administration configured at /admin.' : 'Administration disabled; configure HIVE_ADMIN_ACCESS_KEY to enable it.');
     feed?.start();
   });
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {

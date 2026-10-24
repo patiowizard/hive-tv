@@ -1,0 +1,56 @@
+import { memo, useEffect } from 'react';
+import { LogoSlide } from '../components/LogoSlide.tsx';
+import { SlackSlide } from '../components/SlackSlide.tsx';
+import { SocialSlide } from '../components/SocialSlide.tsx';
+import { Stage } from '../components/Stage.tsx';
+import { UnlockDisplay } from '../components/UnlockDisplay.tsx';
+import { displayConfig } from '../config.ts';
+import { apiSource } from '../data/api.ts';
+import { sampleData } from '../data/sample.ts';
+import type { PlayerSettings } from '../data/settings.ts';
+import { useDisplayData } from '../hooks/useDisplayData.ts';
+import { useNow } from '../hooks/useNow.ts';
+import { usePlayerSettings } from '../hooks/usePlayerSettings.ts';
+import { useReducedMotion } from '../hooks/useReducedMotion.ts';
+import { PLAYER_FADE_MS, playerPositionAt } from '../lib/player-schedule.ts';
+import { StableImage } from './StableImage.tsx';
+
+// The schedule samples timestamps frequently; full 4K feeds only render when their inputs change.
+const DisplayLogo = memo(LogoSlide);
+const DisplaySocial = memo(SocialSlide);
+const DisplaySlack = memo(SlackSlide);
+const DisplayImage = memo(StableImage);
+
+function DisplayContent({ settings, clockOffset }: { settings: PlayerSettings; clockOffset: number }) {
+  const { data, locked } = useDisplayData(apiSource, displayConfig.dataRefreshMs, sampleData);
+  const now = useNow(100) + clockOffset;
+  const reduced = useReducedMotion();
+  const position = playerPositionAt(settings, now, reduced);
+  if (locked) return <UnlockDisplay />;
+  if (!position) return <Stage><LogoSlide /></Stage>;
+  return <Stage>
+    {position.slides.map(slide => {
+      const current = slide.id === position.slide.id;
+      const entering = position.fadeProgress !== null && slide.id === position.nextSlide.id;
+      const state = current ? 'current' : entering ? 'entering' : 'off';
+      const active = current || entering;
+      const platform = entering ? position.nextPlatform : position.platform;
+      const budgetMs = Math.max(1, slide.durationSeconds * 1000 - (reduced ? 0 : PLAYER_FADE_MS));
+      return <div key={slide.id} className={`layer layer--${state}`}
+        style={{ transitionDuration: `${position.fadeMs}ms` }} aria-hidden={!active} inert={!active}>
+        {slide.kind === 'logo' ? <DisplayLogo imageUrl={slide.imageUrl} />
+          : slide.kind === 'social' ? <DisplaySocial data={data.social} platform={platform} active={active} budgetMs={budgetMs} />
+          : slide.kind === 'slack' ? <DisplaySlack data={data.slack} active={active} now={Math.floor(now / 15_000) * 15_000} />
+          : <section className="slide slide--logo"><DisplayImage src={slide.imageUrl} alt={slide.title} /></section>}
+      </div>;
+    })}
+  </Stage>;
+}
+
+/** TV surface: administration is handled remotely through /admin. */
+export default function DisplayApp() {
+  const { settings, clockOffset, locked } = usePlayerSettings();
+  useEffect(() => { document.body.classList.remove('is-preview'); }, []);
+  if (locked) return <UnlockDisplay />;
+  return settings ? <DisplayContent settings={settings} clockOffset={clockOffset} /> : <Stage><LogoSlide /></Stage>;
+}

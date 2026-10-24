@@ -9,6 +9,9 @@ export interface ServerConfig {
   port: number;
   publicOrigin: string | null;
   displayKey: string;
+  adminKey: string;
+  publicDisplay: boolean;
+  stateDir: string;
   requireAuth: boolean;
   slack: SlackPollerConfig | null;
   missingSlackFields: string[];
@@ -54,6 +57,12 @@ export function parseConfig(env: NodeJS.ProcessEnv, configPath = '(environment)'
     if (id && !/^[CG][A-Z0-9]{5,}$/.test(id)) throw new Error('Invalid Slack channel ID');
   }
   if (announcements && announcements === socialEvents) throw new Error('Configure two distinct Slack channel IDs');
+  if (env.HIVE_PUBLIC_DISPLAY && !['true', 'false'].includes(env.HIVE_PUBLIC_DISPLAY)) throw new Error('HIVE_PUBLIC_DISPLAY must be true or false');
+  const publicDisplay = env.HIVE_PUBLIC_DISPLAY === 'true';
+  const adminKey = env.HIVE_ADMIN_ACCESS_KEY?.trim() || '';
+  if (adminKey && adminKey.length < 12) throw new Error('Set HIVE_ADMIN_ACCESS_KEY to at least 12 characters');
+  const stateDir = env.HIVE_TV_STATE_DIR || join(env.XDG_STATE_HOME && isAbsolute(env.XDG_STATE_HOME) ? env.XDG_STATE_HOME : join(homedir(), '.local', 'state'), 'hive-tv');
+  if (!isAbsolute(stateDir)) throw new Error('HIVE_TV_STATE_DIR must be an absolute path');
   const displayKey = env.HIVE_DISPLAY_ACCESS_KEY?.trim() || '';
   const requireAuth = missingSlackFields.length === 0 || !loopback;
   if (requireAuth && displayKey.length < 12) throw new Error('Set HIVE_DISPLAY_ACCESS_KEY to at least 12 characters');
@@ -68,7 +77,7 @@ export function parseConfig(env: NodeJS.ProcessEnv, configPath = '(environment)'
     maxMessages: 12,
     resolveNames: env.SLACK_RESOLVE_NAMES !== 'false',
   };
-  return { host, port, publicOrigin, displayKey, requireAuth, slack, missingSlackFields, configPath };
+  return { host, port, publicOrigin, displayKey, adminKey, publicDisplay, stateDir, requireAuth, slack, missingSlackFields, configPath };
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
