@@ -20,6 +20,8 @@ HIVE_META_API_VERSION=v26.0
 HIVE_SOCIAL_SEND_ENABLED=false
 ```
 
+To save only the app secret from your own terminal, run `python3 scripts/save-instagram-secret.py`. It prompts with hidden input, passes the value through encrypted SSH stdin to the existing HIVE-TV container, creates a mode-600 adjacent backup and atomically updates only `HIVE_META_APP_SECRET`. It prints no secret and does not restart or enable delivery.
+
 The app secret belongs to the existing Meta app, not its Instagram token. Choose a strong private verify token for the webhook handshake and use that same value in Meta. Changing private config requires restarting the app. Environment variables override file values. Preserve all existing configuration and `ig_token`; adding scopes requires Instagram reauthorization, while token refresh alone cannot add them.
 
 1. In the existing Meta app's Instagram Login setup, confirm `instagram_business_basic` and `instagram_business_manage_comments`. The first private reply uses those permissions; this release does not request publishing or follow-up messaging permissions. [Private Replies](https://developers.facebook.com/documentation/instagram-platform/private-replies.md).
