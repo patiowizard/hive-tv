@@ -1,6 +1,6 @@
 # Instagram comment automations
 
-Implemented locally on `feature/social-automation`, 2026-10-24. Not deployed or enabled. `/admin/av` and `/admin/social` share the existing admin login; `/admin` defaults to AV. Switching sections preserves unsaved AV and Social drafts. TV availability does not gate Social login or administration.
+Deployed from `feature/social-automation` at `f5dd3f5`, 2026-10-24. Delivery remains globally paused with the server send gate false; Meta setup and live delivery have not been enabled. `/admin/av` and `/admin/social` share the existing admin login; `/admin` defaults to AV. Switching sections preserves unsaved AV and Social drafts. TV availability does not gate Social login or administration.
 
 ## Existing app audit
 

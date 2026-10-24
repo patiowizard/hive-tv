@@ -10,7 +10,7 @@ A 4K signage player with a separate remote control panel. React + TypeScript + V
 
 The current rollout uses `https://hive.andresmakes.net`. Display content, including the configured Slack feed, is public at the user's request. Admin changes require a separate code. [Operation guide](docs/admin.md) · [Deployment and domain migration](docs/deployment.md) · [Agent instructions](AGENTS.md).
 
-Instagram comment automation is implemented locally with delivery paused by default. `/admin/social` contains draft rules, dry-run matching, account diagnostics and activity. Complete the [Meta setup and operation guide](docs/social-automation.md) before enabling any outbound delivery.
+Instagram comment automation is deployed with delivery paused and the server send gate off. `/admin/social` contains draft rules, dry-run matching, account diagnostics and activity. Complete the [Meta setup and operation guide](docs/social-automation.md) before enabling any outbound delivery.
 
 ## Run locally
 
