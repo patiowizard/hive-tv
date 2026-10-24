@@ -191,8 +191,6 @@ ul, ol { list-style: none; }
   background: rgb(85 89 96 / 0.38); /* Steel over black */
   clip-path: polygon(40px 0, 100% 0, 100% calc(100% - 40px), calc(100% - 40px) 100%, 0 100%, 0 40px);
 }
-/* Whole cards only: older posts that would be cut at the top are hidden, not faded. */
-.message--clipped, .message-day.message--clipped { visibility: hidden; }
 .message-day { flex: none; display: flex; align-items: center; gap: 36px; padding-top: 8px; }
 .message-day::before, .message-day::after { content: ''; flex: 1; height: 3px; background: var(--aged); }
 .message-day p { flex: none; font: 700 50px/1.2 'Barlow Condensed', sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
