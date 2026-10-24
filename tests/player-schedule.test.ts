@@ -108,3 +108,25 @@ test('future starts clamp to the beginning; suspended clients catch up from time
   assert.equal(position.slide.id, 'social');
   assert.equal(position.loop, 720);
 });
+
+test('the Slack slide alternates channels per loop, like the social platforms', () => {
+  const s = settings();
+  assert.equal(playerPositionAt(s, 130_000)!.channel, 'announcements');
+  const fading = playerPositionAt(s, 159_500)!;
+  assert.equal(fading.channel, 'announcements');
+  assert.equal(fading.nextChannel, 'socialEvents');
+  assert.equal(playerPositionAt(s, 190_000)!.channel, 'socialEvents');
+  assert.equal(playerPositionAt(s, 250_000)!.channel, 'announcements');
+});
+
+test('a held Slack channel stays put and leaves the social platform on its loop default', () => {
+  const s = settings();
+  s.playback = { mode: 'hold', slideId: 'slack', platform: 'socialEvents', startedAt: 100_000 };
+  for (const now of [100_000, 100_000 + 86_400_000]) {
+    const position = playerPositionAt(s, now)!;
+    assert.equal(position.slide.id, 'slack');
+    assert.equal(position.channel, 'socialEvents');
+    assert.equal(position.nextChannel, 'socialEvents');
+    assert.equal(position.platform, 'instagram');
+  }
+});

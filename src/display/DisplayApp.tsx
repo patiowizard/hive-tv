@@ -35,12 +35,13 @@ function DisplayContent({ settings, clockOffset }: { settings: PlayerSettings; c
       const state = current ? 'current' : entering ? 'entering' : 'off';
       const active = current || entering;
       const platform = entering ? position.nextPlatform : position.platform;
+      const channel = entering ? position.nextChannel : position.channel;
       const budgetMs = Math.max(1, slide.durationSeconds * 1000 - (reduced ? 0 : PLAYER_FADE_MS));
       return <div key={slide.id} className={`layer layer--${state}`}
         style={{ transitionDuration: `${position.fadeMs}ms` }} aria-hidden={!active} inert={!active}>
         {slide.kind === 'logo' ? <DisplayLogo imageUrl={slide.imageUrl} />
           : slide.kind === 'social' ? <DisplaySocial data={data.social} platform={platform} active={active} budgetMs={budgetMs} />
-          : slide.kind === 'slack' ? <DisplaySlack data={data.slack} active={active} now={Math.floor(now / 15_000) * 15_000} />
+          : slide.kind === 'slack' ? <DisplaySlack data={data.slack} channel={channel} active={active} now={Math.floor(now / 15_000) * 15_000} />
           : <section className="slide slide--logo"><DisplayImage src={slide.imageUrl} alt={slide.title} /></section>}
       </div>;
     })}

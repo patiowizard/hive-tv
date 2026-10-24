@@ -12,6 +12,11 @@ export class ApiError extends Error {
 }
 function invalid(): never { throw new ApiError(400, 'invalid_settings'); }
 function record(value: unknown): value is Record<string, unknown> { return !!value && typeof value === 'object' && !Array.isArray(value); }
+/** Holdable variants per slide kind: social platforms, or Slack channels. */
+const HELD_VARIANTS = { social: ['instagram', 'linkedin'], slack: ['announcements', 'socialEvents'] } as const;
+function variantFits(slide: SlideConfig, variant: unknown): boolean {
+  return (slide.kind === 'social' || slide.kind === 'slack') && (HELD_VARIANTS[slide.kind] as readonly unknown[]).includes(variant);
+}
 function exactKeys(value: Record<string, unknown>, allowed: string[]): boolean { return Object.keys(value).every(key => allowed.includes(key)); }
 
 export function validateSlides(value: unknown): SlideConfig[] {
@@ -141,8 +146,8 @@ export class PlayerStore {
       const data: unknown = JSON.parse(await readFile(this.file, 'utf8'));
       if (!record(data) || !Number.isSafeInteger(data.revision) || Number(data.revision) < 0 || typeof data.updatedAt !== 'string' || !Number.isFinite(Date.parse(data.updatedAt)) || !record(data.playback)) throw new Error('invalid state');
       const slides = validateSlides(data.slides), playback = data.playback;
-      if (!['auto', 'hold'].includes(String(playback.mode)) || !Number.isSafeInteger(playback.startedAt) || Number(playback.startedAt) < 0 || ![null, 'instagram', 'linkedin'].includes(playback.platform as null) || (playback.slideId !== null && !slides.some(slide => slide.id === playback.slideId && slide.enabled)) || (playback.mode === 'hold' && playback.slideId === null) || (playback.mode === 'auto' && playback.platform !== null)) throw new Error('invalid state');
-      if (playback.platform !== null && !slides.some(slide => slide.id === playback.slideId && slide.kind === 'social')) throw new Error('invalid state');
+      if (!['auto', 'hold'].includes(String(playback.mode)) || !Number.isSafeInteger(playback.startedAt) || Number(playback.startedAt) < 0 || ![null, ...HELD_VARIANTS.social, ...HELD_VARIANTS.slack].includes(playback.platform as never) || (playback.slideId !== null && !slides.some(slide => slide.id === playback.slideId && slide.enabled)) || (playback.mode === 'hold' && playback.slideId === null) || (playback.mode === 'auto' && playback.platform !== null)) throw new Error('invalid state');
+      if (playback.platform !== null && !slides.some(slide => slide.id === playback.slideId && variantFits(slide, playback.platform))) throw new Error('invalid state');
       await this.checkUploads(slides);
       this.settings = { revision: Number(data.revision), updatedAt: data.updatedAt, slides, playback: playback as unknown as PlayerSettings['playback'] };
     } catch (error) {
@@ -181,8 +186,8 @@ export class PlayerStore {
       let playback: PlayerSettings['playback'];
       if (body.action === 'show') {
         const slide = this.settings.slides.find(slide => slide.id === body.slideId && slide.enabled);
-        if (!slide || (body.platform !== undefined && (slide.kind !== 'social' || (typeof body.platform !== 'string' || !['instagram', 'linkedin'].includes(body.platform))))) throw new ApiError(400, 'invalid_control');
-        playback = { mode: 'hold', slideId: slide.id, platform: body.platform as 'instagram' | 'linkedin' | undefined || null, startedAt: timestamp };
+        if (!slide || (body.platform !== undefined && !variantFits(slide, body.platform))) throw new ApiError(400, 'invalid_control');
+        playback = { mode: 'hold', slideId: slide.id, platform: body.platform as PlayerSettings['playback']['platform'] | undefined || null, startedAt: timestamp };
       } else {
         if (body.slideId !== undefined || body.platform !== undefined) throw new ApiError(400, 'invalid_control');
         playback = { mode: 'auto', slideId: this.settings.playback.slideId, platform: null, startedAt: timestamp };

@@ -5,6 +5,8 @@ import { playerPositionAt } from '../lib/player-schedule.ts';
 import { AdminError, adminRequest, jsonRequest, loadAdmin, saveSlides } from './api.ts';
 import './admin.css';
 
+const SLACK_LABELS = { announcements: '#announcements', socialEvents: '#social-events' } as const;
+
 const DEFAULT_LOGO = '/hive-video-wall-4k.png';
 const copy = (slides: SlideConfig[]) => slides.map(slide => ({ ...slide }));
 const fingerprint = (slides: SlideConfig[]) => JSON.stringify(slides);
@@ -120,7 +122,7 @@ export default function AdminApp() {
     });
   }
   const chooseFile = (id?: string) => (event: ChangeEvent<HTMLInputElement>) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void upload(file, id); };
-  const control = (action: 'show' | 'resume', slideId?: string, platform?: 'instagram' | 'linkedin') => void perform('control', async () => {
+  const control = (action: 'show' | 'resume', slideId?: string, platform?: NonNullable<PlayerSettings['playback']['platform']>) => void perform('control', async () => {
     const response = await adminRequest<PlayerResponse>('/api/admin/control', jsonRequest('POST', { action, slideId, platform }));
     accept(response); setMessage(action === 'resume' ? 'Automatic rotation resumed.' : 'Slide selected. The TVs update within a few seconds.');
   });
@@ -144,7 +146,7 @@ export default function AdminApp() {
 
     <section className="admin-onair" aria-labelledby="onair-title">
       <div className="admin-monitor"><iframe src="/display" title="Live TV display preview" tabIndex={-1} /></div>
-      <div className="admin-onair__info"><p className="admin-eyebrow">{offline ? 'Connection interrupted' : 'TV playback'}</p><h2 id="onair-title">{position.slide.title}</h2><p className="admin-onair__mode">{settings.playback.mode === 'hold' ? 'Holding until you resume' : 'Automatic rotation'}{position.slide.kind === 'social' ? ` · ${position.platform === 'instagram' ? 'Instagram' : 'LinkedIn'}` : ''}</p>
+      <div className="admin-onair__info"><p className="admin-eyebrow">{offline ? 'Connection interrupted' : 'TV playback'}</p><h2 id="onair-title">{position.slide.title}</h2><p className="admin-onair__mode">{settings.playback.mode === 'hold' ? 'Holding until you resume' : 'Automatic rotation'}{position.slide.kind === 'social' ? ` · ${position.platform === 'instagram' ? 'Instagram' : 'LinkedIn'}` : position.slide.kind === 'slack' ? ` · ${SLACK_LABELS[position.channel]}` : ''}</p>
         <div className="admin-progress" role="progressbar" aria-label="Slide progress" aria-valuenow={settings.playback.mode === 'hold' ? 0 : Math.floor(position.slotElapsedMs / position.durationMs * 100)} aria-valuemin={0} aria-valuemax={100}><span style={{ width: settings.playback.mode === 'hold' ? '0%' : `${Math.min(100, position.slotElapsedMs / position.durationMs * 100)}%` }} /></div>
         <p className="admin-muted">{settings.playback.mode === 'hold' ? 'Choose another slide below or return to the schedule.' : `${Math.max(0, Math.ceil((position.durationMs - position.slotElapsedMs) / 1000))} seconds until the next slide`}</p>
         <button className="admin-button admin-button--primary" disabled={!!busy || offline} onClick={() => control('resume')}>Resume rotation</button>
@@ -153,7 +155,8 @@ export default function AdminApp() {
     </section>
 
     <section className="admin-section" aria-labelledby="manual-title"><div className="admin-section__heading"><div><p className="admin-eyebrow">Choose what is on</p><h2 id="manual-title">Switch the TVs</h2></div><p className="admin-muted">Your choice stays up until you resume rotation.</p></div>
-      <div className="admin-choices">{enabled.flatMap(slide => slide.kind === 'social' ? (['instagram', 'linkedin'] as const).map(platform => <button key={platform} className="admin-choice" aria-pressed={settings.playback.mode === 'hold' && settings.playback.slideId === slide.id && settings.playback.platform === platform} disabled={!!busy || offline} onClick={() => control('show', slide.id, platform)}><span>{platform === 'instagram' ? 'Instagram' : 'LinkedIn'}</span><small>Show & hold ↗</small></button>) : <button key={slide.id} className="admin-choice" aria-pressed={settings.playback.mode === 'hold' && settings.playback.slideId === slide.id} disabled={!!busy || offline} onClick={() => control('show', slide.id)}>{(slide.kind === 'logo' || slide.kind === 'image') && <img src={slide.imageUrl || DEFAULT_LOGO} alt="" />}<span>{slide.title}</span><small>Show & hold ↗</small></button>)}</div>
+      <div className="admin-choices">{enabled.flatMap(slide => slide.kind === 'social' ? (['instagram', 'linkedin'] as const).map(platform => <button key={platform} className="admin-choice" aria-pressed={settings.playback.mode === 'hold' && settings.playback.slideId === slide.id && settings.playback.platform === platform} disabled={!!busy || offline} onClick={() => control('show', slide.id, platform)}><span>{platform === 'instagram' ? 'Instagram' : 'LinkedIn'}</span><small>Show & hold ↗</small></button>)
+        : slide.kind === 'slack' ? (['announcements', 'socialEvents'] as const).map(channel => <button key={channel} className="admin-choice" aria-pressed={settings.playback.mode === 'hold' && settings.playback.slideId === slide.id && settings.playback.platform === channel} disabled={!!busy || offline} onClick={() => control('show', slide.id, channel)}><span>{SLACK_LABELS[channel]}</span><small>Show & hold ↗</small></button>) : <button key={slide.id} className="admin-choice" aria-pressed={settings.playback.mode === 'hold' && settings.playback.slideId === slide.id} disabled={!!busy || offline} onClick={() => control('show', slide.id)}>{(slide.kind === 'logo' || slide.kind === 'image') && <img src={slide.imageUrl || DEFAULT_LOGO} alt="" />}<span>{slide.title}</span><small>Show & hold ↗</small></button>)}</div>
     </section>
 
     <div className="admin-notices" aria-live="polite">{error && <p className="admin-notice admin-error" role="alert">{error}</p>}{message && <p className="admin-notice">{message}</p>}{offline && <p className="admin-notice">The server is unreachable. Changes are paused; this panel will reconnect automatically.</p>}{conflict && <p className="admin-notice">Another admin changed the schedule. Your edits are preserved here. <button className="admin-text-button" onClick={() => { if (window.confirm('Discard your unsaved edits and reload the saved schedule?')) void refresh(true); }}>Reload saved schedule</button></p>}</div>

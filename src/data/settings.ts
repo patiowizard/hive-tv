@@ -16,7 +16,8 @@ export interface PlayerSettings {
     mode: 'auto' | 'hold';
     /** In auto mode, the enabled slide where the loop starts at startedAt. */
     slideId: string | null;
-    platform: 'instagram' | 'linkedin' | null;
+    /** Held variant: a social platform for a social slide, or a Slack channel for the Slack slide. Null in auto mode. */
+    platform: 'instagram' | 'linkedin' | 'announcements' | 'socialEvents' | null;
     startedAt: number;
   };
 }

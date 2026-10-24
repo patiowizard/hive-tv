@@ -13,7 +13,7 @@ import { useNow } from '../hooks/useNow.ts';
 import { usePlayback } from '../hooks/usePlayback.ts';
 import { useReducedMotion } from '../hooks/useReducedMotion.ts';
 import { parseParams, timingFor } from '../lib/params.ts';
-import { SLIDE_IDS, platformForLoop } from '../lib/schedule.ts';
+import { SLIDE_IDS, platformForLoop, slackChannelForLoop } from '../lib/schedule.ts';
 import type { Platform } from '../lib/schedule.ts';
 
 export default function PreviewApp() {
@@ -41,7 +41,7 @@ export default function PreviewApp() {
   const slides = {
     logo: <LogoSlide />,
     social: <SocialSlide data={data.social} platform={platform} active={position.slideIndex === SLIDE_IDS.indexOf('social')} />,
-    slack: <SlackSlide data={data.slack} active={position.slideIndex === SLIDE_IDS.indexOf('slack')} now={now} />,
+    slack: <SlackSlide data={data.slack} channel={slackChannelForLoop(position.loop)} active={position.slideIndex === SLIDE_IDS.indexOf('slack')} now={now} />,
   };
 
   if (locked) return <UnlockDisplay />;

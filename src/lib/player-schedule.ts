@@ -1,6 +1,6 @@
 import type { PlayerSettings, SlideConfig } from '../data/settings.ts';
-import { platformForLoop } from './schedule.ts';
-import type { Platform } from './schedule.ts';
+import { PLATFORMS, SLACK_CHANNELS, platformForLoop, slackChannelForLoop } from './schedule.ts';
+import type { Platform, SlackChannel } from './schedule.ts';
 
 export const PLAYER_FADE_MS = 1_000;
 
@@ -29,6 +29,8 @@ export interface PlayerPosition {
   fadeProgress: number | null;
   platform: Platform;
   nextPlatform: Platform;
+  channel: SlackChannel;
+  nextChannel: SlackChannel;
 }
 
 /** Variable slots include their outgoing fade. Holds never advance or fade. */
@@ -55,9 +57,12 @@ export function playerPositionAt(settings: PlayerSettings, serverNow: number, re
   const fadeMs = hold || reducedMotion || slides.length === 1 ? 0 : Math.min(PLAYER_FADE_MS, durationMs / 2);
   const fadeProgress = fadeMs > 0 && slotElapsedMs >= durationMs - fadeMs
     ? (slotElapsedMs - (durationMs - fadeMs)) / fadeMs : null;
-  // Platform is explicitly selected only for a hold. Auto always alternates per loop.
-  const platform = hold && settings.playback.platform ? settings.playback.platform : platformForLoop(loop);
+  // Platform and Slack channel are explicitly selected only for a hold. Auto always alternates per loop.
+  const held = hold ? settings.playback.platform : null;
+  const platform = (PLATFORMS as readonly unknown[]).includes(held) ? held as Platform : platformForLoop(loop);
+  const channel = (SLACK_CHANNELS as readonly unknown[]).includes(held) ? held as SlackChannel : slackChannelForLoop(loop);
   return { slides, slide, nextSlide: slides[nextIndex]!, loop, nextLoop, slideIndex, nextIndex,
     durationMs, slotElapsedMs, fadeMs, fadeProgress, platform,
-    nextPlatform: hold ? platform : platformForLoop(nextLoop) };
+    nextPlatform: hold ? platform : platformForLoop(nextLoop),
+    channel, nextChannel: hold ? channel : slackChannelForLoop(nextLoop) };
 }
