@@ -17,7 +17,7 @@ Updated 2026-10-23. v1 excludes the calendar while Microsoft access and its conn
 
 | Area | Missing input | Current placeholder |
 | --- | --- | --- |
-| Domain | Hostname, DNS owner, and future access method | Localhost only. |
+| Domain | Future HIVE website migration; public-IP maintenance | hive.andresmakes.net approved, DNS-only HTTPS through existing NPM. |
 | Display | Confirm HDMI output at 3840 × 2160, Windows/browser version, viewing distance | 16:9 4K design target; browser-preview validation before physical commissioning. |
 | Windows startup | Dedicated login/profile, launch behavior, power and update policy | Manual browser launch/full-screen for the draft. |
 | Microsoft calendar (after v1) | Calendar name, owner address, mailbox/shared/resource/Group type, ID | Excluded from display; no verified events or connector. |
@@ -31,8 +31,8 @@ Updated 2026-10-23. v1 excludes the calendar while Microsoft access and its conn
 | Instagram | Ongoing credential/download maintenance and TV commissioning | Owned-media API connected; music-backed public reel video verified and cached. See [social operation](social.md). |
 | LinkedIn | Public Page/embed availability and TV commissioning | Hourly public Page lookup; official embed scrolls beside a fixed QR. No LinkedIn API required. |
 | Social QR | Physical TV scan test | Real retrieved permalinks and matching generated QR codes are connected. |
-| Administration | Owner and eventual per-device pairing/revocation choice | Shared display-code login implemented; 30-day cookies, no admin UI. |
-| Homelab rollout | Approved container/network/port/storage, HTTPS/tunnel settings, backup/rotation owners | No server or DNS changes during local build. |
+| Administration | Eventual per-device identities and account ownership | Separate admin login, durations/uploads and remote hold/resume implemented; public display authorized. |
+| Homelab rollout | Physical TV/overnight commissioning, backup/rotation and public-IP maintenance | HIVE-TV bridge4174 and /mnt/user/appdata/hive-tv approved; see deployment guide for verified rollout. |
 
 ## Later connection order
 
@@ -45,7 +45,7 @@ An integration is connected only after a real read test passes. Empty placeholde
 
 ## Density tuning once connected
 
-User requested much smaller Slack text, full paragraphs, natural row heights, newest at the bottom, a soft top fade and rendered emoji. Implemented 57.6px body text, 48px author names and 40.8px times on the 4K stage, with full recent message bodies and slow scrolling for a newest message taller than its column. Days are separated by a title-style date/Today label with one gold line underneath. Here/channel broadcast mentions are hidden. This is a per-piece exception to the usual graphic size minimum. Instagram preserves full caption paragraphs and scrolls within the existing eight-line viewport. Review physical viewing distance before settling the final sizes; custom workspace emoji still need a separate authorized media integration.
+User requested much smaller Slack text, full paragraphs, natural row heights, newest at the bottom, a soft top fade and rendered emoji. Implemented 57.6 px body text, 48 px author names and 40.8 px times on the 4K stage, with full recent message bodies and slow scrolling for a newest message taller than its column. Days are separated by a title-style date/Today label with one gold line underneath. Here/channel broadcast mentions are hidden. This is a per-piece exception to the usual graphic size minimum. Instagram preserves full caption paragraphs and scrolls within the existing eight-line viewport. Review physical viewing distance before settling the final sizes; custom workspace emoji still need a separate authorized media integration.
 
 ## Live Slack validation — 2026-10-21
 

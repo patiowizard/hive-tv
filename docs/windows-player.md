@@ -6,12 +6,12 @@ Target: the user's dedicated Windows laptop, attached to the room TV, with a nor
 
 From the repository folder, install with `npm ci`, then run `npm run dev`. Open the localhost URL reported by Vite. The developer server is intended for local development; it is not the production hosting server.
 
-`localhost` means the computer opening the browser. The Windows laptop cannot load this development machine's localhost address unless the project is also run on Windows or a separate, deliberately configured LAN route is provided. For the eventual homelab deployment, the Windows laptop will open the supplied HTTPS domain instead.
+`localhost` means the computer opening the browser. The Windows laptop cannot load this development machine's localhost address unless the project is also run on Windows or a separate, deliberately configured LAN route is provided. For this deployment, the Windows laptop opens https://hive.andresmakes.net/display instead.
 
 ## Initial TV setup
 
 1. Connect the laptop to power and to the TV by HDMI. Set the TV output to **3840 × 2160** at a supported refresh rate, using the screen's native aspect ratio and no overscan. Confirm the HDMI port/cable/adapter can deliver that output. Windows scaling and browser zoom affect sharpness; inspect the original logo at the actual screen, and use 100% browser zoom as the starting point.
-2. Use a dedicated persistent Edge or Chrome profile. Display authentication uses that profile's cookie for 30 days; avoid InPrivate/Incognito. When prompted, enter the separate display access code from the backend private file, never the Slack token. Open the display URL, move it to the TV, and press **F11** for normal full-screen playback.
+2. Use a dedicated persistent Edge or Chrome profile. This installation has a public display and requires no display login; keep administration on a separate laptop. If private display mode is enabled later, use its separate display code, never a source token. Open https://hive.andresmakes.net/display, move it to the TV, and press **F11** for normal full-screen playback.
 3. Set plugged-in screen/sleep timeouts for display hours so the TV session remains visible. Disable the screensaver and decide lid-close behavior if operating closed, while keeping the laptop ventilated. Organization policy may restrict these settings. [Microsoft power settings](https://support.microsoft.com/en-gb/windows/experience/power-battery/power-settings-in-windows-11).
 4. Suppress desktop notifications during display hours. Schedule OS/browser updates outside room hours, retain normal updates, and check that the screen resumes correctly afterward.
 5. After choosing the browser and Windows account, add launch-at-sign-in through Startup or Task Scheduler and verify the URL, browser profile, screen placement, and full-screen restoration. A startup task after login does not itself log Windows in. Record whether restart recovery can be automatic or needs a staff sign-in; do not weaken a managed device's login policy without its owner's direction.
@@ -22,7 +22,7 @@ Normal full-screen browsing is sufficient for this draft. Edge kiosk mode is an 
 
 ## Commissioning checklist
 
-- Run all three v1 slides (logo, social, Slack) and verify the normal two-minute timing and smooth fades through a complete six-minute loop.
+- Verify the saved rotation and timing, including uploaded event artwork and manual hold/resume from a separate laptop at /admin. The initial three-slide schedule takes six minutes.
 - See both social platforms on successive loops; allow twelve minutes to review two complete loops.
 - Read captions and channel labels and scan both QR codes from the room's normal seating distance.
 - Verify Slack date/Today labels in Purdue local time, including a laptop whose OS timezone differs. Calendar is excluded from v1.
@@ -30,4 +30,4 @@ Normal full-screen browsing is sufficient for this draft. Edge kiosk mode is an 
 - When real sources are added, verify tokens never reach the browser and unavailable/stale states are clear.
 - Leave the player running overnight before treating it as unattended signage.
 
-Slack and social are connected on the development machine; deployment, Windows startup and physical commissioning are still pending. Guaranteed offline/reboot recovery is not implemented. See [architecture](architecture.md) for the current session lifetime and deployment boundary.
+Slack and social are connected. Check the deployment guide for server rollout status; Windows startup and physical commissioning remain pending. Guaranteed offline/reboot recovery is not implemented. See [architecture](architecture.md) for the current session lifetime and deployment boundary.

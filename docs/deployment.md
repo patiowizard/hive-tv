@@ -1,12 +1,18 @@
 # Portable production deployment
 
-Production packaging is prepared; **this guide does not mean the server or DNS has been deployed**. The proposed hostname, host port and state location below require the user's exact approval under the homelab instructions before remote changes.
+Deployed on 2026-10-23 after the user's explicit approval of the hostname, NPM route, host 4174 and /mnt/user/appdata/hive-tv state directory. Public display: https://hive.andresmakes.net/display. Protected admin: https://hive.andresmakes.net/admin.
+
+The running image was built from app commit `cbafc76`; its local image ID is `sha256:9e94cc5d2fa2322d7b691bc10409cbfae8086f1b95638be49ce3aac6c0a848a2`. It is a local build, not a registry-published image. HIVE-TV is healthy, UID 99/GID 100, dockerman-managed, in Media Frontend and Unraid autostart. NPM host 6/certificate 6 force HTTPS; the certificate expires2027-01-22. No new router forwards were added.
+
+Verified: real nonroot Chromium and media/QR tools, both Slack channels, both social sources, initial/restart social refresh, MP4 ranges, public playerAPI, anonymous admin denial, authenticated remote selection/resume, and settings surviving restart. The old laptop social timer was disabled after production refresh succeeded. Actual hourly elapsed-time operation, physical-TV/Windows/overnight behavior and the interactive Unraid GUI still need commissioning. Template, labels and registration are verified; its GUI redirects to a login screen.
+
+Public resolvers1.1.1.1/8.8.8.8 resolve the A record. This laptop's system resolver initially retained an NXDOMAIN response; HTTPS requests to the publicIP with the correct hostname validate the certificate and app. Existing negative DNS caches must expire. On a home network without NAT loopback, use an approved split-DNS route when required; do not change public DNS to a LAN address.
 
 ## Architecture and approved scope
 
 The display laptop loads `https://hive.andresmakes.net/display` and sends the browser picture to the room TV over HDMI. A separate laptop loads `/admin`; both use the same server and persistent settings. Public display mode was explicitly requested and includes the configured Slack feed. Administration uses its own private code.
 
-Proposed network path:
+Approved network path:
 
 ```text
 hive.andresmakes.net (DNS-only A → 50.90.120.99)
@@ -16,15 +22,15 @@ hive.andresmakes.net (DNS-only A → 50.90.120.99)
   → HIVE-TV container :4174
 ```
 
-The IP was verified on 2026-10-23; verify it again immediately before DNS changes. DNS proposal: type A, name `hive.andresmakes.net`, content `50.90.120.99`, proxied `false`, TTL 300. Existing router port80 forwarding supplies HTTP validation and redirects; no new router forward is required. The existing DDNS container does not maintain this record. Establish an approved update mechanism or update it whenever the ISP changes the IP.
+The IP was verified on 2026-10-23; verify it again immediately before DNS changes. DNS record: type A, name `hive.andresmakes.net`, content `50.90.120.99`, proxied `false`, TTL 300. Existing router port 80 forwarding supplies HTTP validation and redirects; no new router forward is required. The existing DDNS container does not maintain this record. Establish an approved update mechanism or update it whenever the ISP changes the IP.
 
-NPM should forward the original Host header, disable caching, and provide a valid certificate for this hostname. Do not enable a shared cache for `/api/*`, administration or uploaded display assets. Keep HTTP origin port4174 private to the LAN; expose only HTTPS through NPM.
+NPM should forward the original Host header, disable caching, and provide a valid certificate for this hostname. Do not enable a shared cache for `/api/*`, administration or uploaded display assets. Keep HTTP origin port 4174 private to the LAN; expose only HTTPS through NPM.
 
 Use NPM/DNS-only for this video-serving app. [Cloudflare's Tunnel routing documentation](https://developers.cloudflare.com/tunnel/concepts/routing/) requires a specific paid service for video/large-file delivery on ordinary plans. The existing cloudflared connector is remotely managed; the local documented token is for DNS, not tunnel changes.
 
 ## Image and dependencies
 
-The Dockerfile pins the verified official Node24.22.1 LTS Bookworm image by digest. Build with the lockfile, compile the frontend and prune development dependencies. The final image installs Chromium using the installed Playwright1.64.0 package, which selects Chromium156.0.8078.4/revision1248. It also includes Python3, FFmpeg/ffprobe and qrencode. yt-dlp2026.10.21 is downloaded from its official release and checked against its fixed SHA256. Updating yt-dlp means reviewing a new official version/checksum and rebuilding; runtime containers do not self-update binaries.
+The Dockerfile pins the verified official Node 24.22.1 LTS Bookworm image by digest. Build with the lockfile, compile the frontend and prune development dependencies. The final image installs Chromium using the installed Playwright 1.64.0 package, which selects Chromium 156.0.8078.4/revision 1248. It also includes Python 3, FFmpeg/ffprobe and qrencode. yt-dlp2026.10.21 is downloaded from its official release and checked against its fixed SHA256. Updating yt-dlp means reviewing a new official version/checksum and rebuilding; runtime containers do not self-update binaries.
 
 References: [official Node image tag](https://hub.docker.com/_/node), [Playwright Docker guide](https://playwright.dev/docs/docker), [yt-dlp release](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.10.21).
 
@@ -34,13 +40,13 @@ Run from the app checkout on a Docker-capable build host:
 docker build --pull -t hive-tv:production .
 ```
 
-No Docker daemon is installed on the development laptop as of this audit. Full container build/runtime validation therefore remains pending; run it on the approved server or another Docker-capable machine. Keep build context free of credentials and state; `.dockerignore` excludes them, and the Dockerfile copies only named application paths.
+No Docker daemon is installed on the development laptop. The image was built and runtime-tested on the approved Unraid server. Keep build context free of credentials and state; `.dockerignore` excludes them, and the Dockerfile copies only named application paths.
 
 The image switches permanently to UID 99/GID 100. Tini reaps orphaned browser processes. The Unraid template limits memory to 2 GiB, CPU to 2 and shared memory to 512 MiB. No privileged mode, Docker socket or host filesystem access is needed. Browser sandboxing is not enabled by the existing fetch script: nonroot execution is retained, but do not describe it as a sandboxed browser. If enabling Chromium's sandbox later, explicitly test the required namespace/seccomp configuration against the [Playwright guidance](https://playwright.dev/docs/docker); do not solve browser startup by granting privileged mode or SYS_ADMIN.
 
 ## Protected persistent state
 
-Proposed bind mount: `/mnt/user/appdata/hive-tv` → `/state/hive-tv`, read/write. Set:
+Approved bind mount: `/mnt/user/appdata/hive-tv` → `/state/hive-tv`, read/write. Set:
 
 ```dotenv
 XDG_STATE_HOME=/state
@@ -56,7 +62,7 @@ Keep Slack credentials, the separate display code and distinct administrator cod
 
 The production runner loads validated configuration, passes the resulting state directory to the social worker, and starts the API plus an immediate refresh. Further attempts run every hour; a running attempt blocks another. A ten-minute timeout bounds hung workers. Worker stdout/stderr are suppressed because upstream request errors may contain sensitive details; only fixed lifecycle messages are logged. A source failure retains its cache according to the fetcher's rules; process exit0 means an attempt finished, not that every upstream source succeeded. SIGTERM stops scheduling and terminates both process groups; an API exit shuts down the worker so Docker's restart policy can recover the full service.
 
-After verifying the deployed hourly worker, disable the old laptop timer to avoid duplicate refresh/token rotation. Do not disable the laptop timer before production verification.
+The deployed worker completed its initial refresh and another after restart. The old laptop timer is now disabled to avoid duplicate refresh/token rotation. For future migrations, disable the old worker only after the replacement is verified.
 
 ## Unraid installation and rollback
 
@@ -68,10 +74,17 @@ NPM maintenance examples live in the sibling homelab workspace's `cloud-storage/
 
 ## Verification before handoff
 
-Run the application tests/build plus `node --test deploy/production.test.mjs` and `xmllint --noout deploy/my-HIVE-TV.xml`. Then on the approved Docker host, build the image and confirm Node, Playwright's actual browser, ffprobe, qrencode and yt-dlp work as UID99. Verify `/healthz`, the public `/display`, protected `/admin` and writes, image upload/playback and per-slide timing changes from the separate admin browser. Verify startup refresh and a later hourly refresh, cached content after an upstream failure, container restart recovery and persistent uploads/settings. Check HTTPS, response cache headers, video ranges and live Slack status without printing tokens/messages. Verify the physical TV, HDMI, browser startup and QR readability separately.
+Run the application tests/build plus `node --test deploy/production.test.mjs` and `xmllint --noout deploy/my-HIVE-TV.xml`. Then on the approved Docker host, build the image and confirm Node, Playwright's actual browser, ffprobe, qrencode and yt-dlp work as UID 99. Verify `/healthz`, the public `/display`, protected `/admin` and writes, image upload/playback and per-slide timing changes from the separate admin browser. Verify startup refresh and a later hourly refresh, cached content after an upstream failure, container restart recovery and persistent uploads/settings. Check HTTPS, response cache headers, video ranges and live Slack status without printing tokens/messages. Verify the physical TV, HDMI, browser startup and QR readability separately.
 
 ## Domain migration and a future HIVE website
 
 Change `HIVE_PUBLIC_ORIGIN` and the template's WebUI alongside new DNS, NPM host and certificate. Keep existing state; do not rebuild application code merely to change a hostname. Browser cookies are host-specific, so administrators must unlock at the new origin.
 
 For a website on the same origin, reserve `/display`, `/admin`, `/api/*` and app-generated asset routes. Current Vite assets use root-relative `/assets/*`; forwarding only `/display` will break the app. Either forward the complete required route set, keeping website asset names separate, or implement/test an explicit Vite base-path change before prefix mounting. The HIVE website owns surrounding navigation; this app owns display/admin behavior and its state.
+
+
+## Rollout backups and maintenance
+
+The Cloudflare pre-change record snapshot is on the laptop under `~/.local/state/t0mmy/cloudflare-backups/andresmakes.net-20261024-023922.json`. NPM's SQLite backup was made with its backup interface at `/config/database.sqlite.bak-20261024-023953-hive-tv` before host creation. Unraid autostart and Folder View registration have adjacent `.bak-20261024-024233-hive-tv` backups. These files stay on their owning systems, outside the application repository.
+
+`hive.andresmakes.net` is an A record, not an alias of another service. The existing DDNS container does not update it. If the ISP changes50.90.120.99, update this record through the scoped DNS helper/Cloudflare before the site will be reachable again. A dedicated updater is future infrastructure work; no other domain's DDNS behavior was altered in this rollout.

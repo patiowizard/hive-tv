@@ -1,5 +1,15 @@
 # Verification
 
+## Public display and remote admin —2026-10-23
+
+All 97 tests and the production build pass. Separate admin/session/upload APIs, atomic settings persistence, conflicting saves, dynamic schedule timing and worker supervision are covered. Browser checks exercise real login/upload/timing saves with isolated blank integrations, plus remote platform holds, image decode/fallback, unchanged polls and admin save/poll/sign-out races. The390 px admin layout has no horizontal overflow. No real Slack text was saved in captures.
+
+Production HIVE-TV is healthy and nonroot. Both Slack channels and social sources are available; real Chromium and FFmpeg/QR/downloader tools work. Initial social refresh and another after restart succeeded; settings survived byte-for-byte. MP4 ranges return 206. HTTPS certificate/route and public DNS were verified, with an explicitly resolved publicIP used to bypass this laptop's cached earlier NXDOMAIN. Authenticated LinkedIn hold propagated to the public player; resume succeeded and default 120-second settings were restored. Anonymous adminAPI remains401. The old laptop timer is disabled.
+
+Physical TV/HDMI, Windows startup, overnight operation and actual Unraid GUI editability remain open. The new A record needs an update if the publicIP changes. Deployment state and migration ownership are in [deployment](deployment.md), daily operation in [admin](admin.md).
+
+Earlier records below describe checks at their dates, including the original local four-slide prototype.
+
 ## v1 without calendar — 2026-10-23
 
 Branch `v1/no-calendar` excludes CalendarSlide from the mounted player, schedule, URL choices, buttons and keyboard help. Three two-minute slots make a six-minute loop; old `?slide=calendar` links fall back to playback instead of holding an empty slot. The dormant component/data contract and shared date utilities are retained for later Microsoft integration.
@@ -18,15 +28,15 @@ User supplied channel `C0CAWJHR7L4`. Added its ID to private configuration and r
 
 ## Slack text scale refinement
 
-User requested exactly 1.2× the smaller feed text. All Slack text is increased by 20%: body 48→57.6px, authors 40→48px, times 34→40.8px, day labels 44→52.8px, channel names 64→76.8px and headline 112→134.4px. Full natural-height paragraphs, bold, day labels, gold line and top fade are retained. Earlier measurements below document the preceding size.
+User requested exactly 1.2× the smaller feed text. All Slack text is increased by 20%: body 48→57.6 px, authors 40→48 px, times 34→40.8 px, day labels 44→52.8 px, channel names 64→76.8 px and headline 112→134.4 px. Full natural-height paragraphs, bold, day labels, gold line and top fade are retained. Earlier measurements below document the preceding size.
 
 ## Full Slack messages and day dividers
 
 - 71 unit tests and production build pass, including standard emoji/aliases/skin tones, complete text beyond the old 12,000-character cutoff, broadcast removal, safe single/double-asterisk bold parsing, local-midnight grouping and DST/year behavior.
 - T3 browser at a 3840×2160 CSS viewport: all twelve loaded recent messages render, newest at the bottom, no line clamp or horizontal overflow, natural row heights, and top fade only when older content is above the viewport. Live standard emoji codes are replaced with Unicode; social-events stays empty.
-- A temporary synthetic 6,021px-tall message retained its entire text and automatically scrolled after the initial reading pause. Reload removed the fixture before returning to live content. Private message bodies were not saved to QA files.
+- A temporary synthetic 6,021 px-tall message retained its entire text and automatically scrolled after the initial reading pause. Reload removed the fixture before returning to live content. Private message bodies were not saved to QA files.
 - Live browser confirms the requested introduction phrase renders inside a bold span at weight 700, while markup remains safe React text.
-- Live day labels include Today in Barlow Condensed. Computed style confirms one gold line below the label and no line above it. Body size is 48px, an explicit user-requested exception for this TV feed.
+- Live day labels include Today in Barlow Condensed. Computed style confirms one gold line below the label and no line above it. Body size is 48 px, an explicit user-requested exception for this TV feed.
 - Native Noto Color Emoji is available in the local review browser; Windows uses its native emoji font. Custom workspace emoji remain shortcodes.
 
 
@@ -59,11 +69,11 @@ Limits: no installed Slack app or real source read has been verified. Synthetic 
 - `npm run build`: passed, including TypeScript checking and a production Vite build.
 - Chromium: actual **3840 × 2160** renders of all four slides; correct original logo dimensions; fonts loaded locally; no page errors, failed responses, or third-party requests.
 - Source logo bytes preserved; the full-4K logo browser screenshot matches the original pixel for pixel.
-- Non-logo display text meets the brand's proportional minimum (at least 86px on the 3840px-wide stage); preview controls are ordinary screen UI and use smaller screen-pixel text.
-- 1600 × 1000 viewport: uniform 1600 × 900 stage with 50px black bars above and below.
+- Non-logo display text meets the brand's proportional minimum (at least 86 px on the 3840 px-wide stage); preview controls are ordinary screen UI and use smaller screen-pixel text.
+- 1600 × 1000 viewport: uniform 1600 × 900 stage with 50 px black bars above and below.
 - Accelerated real-browser playback: intermediate crossfade opacity observed, next loop social changes to LinkedIn, pause works, and manual slide jumps work.
 - Calendar: correct current day, and a separate fixed-date browser check confirms the December 2026–January 2027 heading includes both years once and fits the stage.
 
-After the user's text-density feedback, the main heading is 168px (previously 240px), captions have eight lines (previously four), and Slack accommodates four two-line messages per column (previously three). A temporary browser-only layout check used the user's feedback text to fill the caption and both message lists: all four entries fit each column, and the eight-line caption clears the QR row. No test messages were saved to the application or its exported previews. Final density still needs real content and physical-room review.
+After the user's text-density feedback, the main heading is 168 px (previously 240 px), captions have eight lines (previously four), and Slack accommodates four two-line messages per column (previously three). A temporary browser-only layout check used the user's feedback text to fill the caption and both message lists: all four entries fit each column, and the eight-line caption clears the QR row. No test messages were saved to the application or its exported previews. Final density still needs real content and physical-room review.
 
 Limits: no live source connections, physical TV/HDMI verification, Windows configuration, overnight soak, or full real-time eight-minute browser loop has been completed. The two-minute schedule is covered by unit tests; browser timing was exercised through the bounded accelerated preview mode. This is a local skeleton, with later connections and physical commissioning documented separately.

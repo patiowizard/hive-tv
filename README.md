@@ -1,103 +1,69 @@
 # Purdue HIVE TV
 
-A three-slide, full-screen slideshow for the HIVE main-room TV. React + TypeScript + Vite, with Playwright for hourly LinkedIn inspection.
+A 4K signage player with a separate remote control panel. React + TypeScript + Vite, a Node backend, read-only Slack polling, and hourly Instagram/LinkedIn refresh.
 
-**v1 branch: `v1/no-calendar`.** The calendar is excluded from playback and preview controls while Microsoft access and the Outlook connector are pending. Its component and date utilities remain available for later development; Slack still uses the shared date utilities.
+- **`/display`** is the TV surface. One laptop opens it full screen and sends the picture to the TVs through HDMI.
+- **`/admin`** runs on another laptop. After signing in, choose and hold any saved slide, resume rotation, edit each slide's duration, replace logo artwork, or upload event images.
+- Both talk to the same server. Changes reach open displays within about two seconds; they do not depend on the admin laptop being connected to the TVs.
 
-The player and read-only Slack polling backend are implemented. Both Slack channels are configured and verified live: announcements and social-events. **Live announcements access was verified on 2026-10-21.** The running backend polls automatically. Instagram and LinkedIn update hourly: Instagram plays cached reels muted and looping, including the tested music-backed reel, and swipes through every carousel page at ten-second intervals; LinkedIn automatically keeps video posts still at the caption and slowly scrolls posts without video beside the QR. Instagram captions preserve their original paragraphs and scroll within the existing text area. See [social operation and dependencies](docs/social.md). Fonts and logo art are served locally. See [Slack setup](docs/slack.md) for app creation, permissions, private configuration and validation.
+The current rollout uses `https://hive.andresmakes.net`. Display content, including the configured Slack feed, is public at the user's request. Admin changes require a separate code. [Operation guide](docs/admin.md) · [Deployment and domain migration](docs/deployment.md) · [Agent instructions](AGENTS.md).
 
-## Run it
+## Run locally
 
-Needs Node 22.18 or newer.
+Node 22.18 or newer; production pins Node 24 LTS.
 
 ```sh
 npm ci
-npm run dev        # http://127.0.0.1:5173  (loopback only, fails if the port is taken)
-npm run build      # typecheck + production build into dist/
-npm start          # serve dist/ + API at http://127.0.0.1:4174
-npm run setup:slack # create private server config outside git
-npm run check:slack # validate configured Slack access; never prints message bodies
-npm test           # node:test unit tests (TypeScript runs directly on Node)
-npm run typecheck
+node scripts/setup-admin.mjs    # generate the separate admin code in private configuration
+node scripts/copy-admin-code.mjs # copy it without printing it
+npm run dev                    # loopback UI :5173 and backend :4174
+npm test                       # API, auth, storage, timing, connectors and supervisor
+npm run build                  # TypeScript + Vite production build
+npm start                      # compiled UI and API on :4174
+node scripts/production.mjs     # API plus initial/hourly social refresh
 ```
 
-## Slides and timing
+`npm start` serves the app only; use the production runner/container for unattended social updates. Setup/connector details: [Slack](docs/slack.md), [social](docs/social.md), [Microsoft, deferred](docs/microsoft-outlook.md). Source credentials and admin codes stay in private configuration outside git. Defaults require a display login when Slack is configured; production explicitly sets `HIVE_PUBLIC_DISPLAY=true`. `HIVE_ADMIN_ACCESS_KEY` is always separate.
 
-Fixed order, looping: **logo → latest social post → Slack (#announcements and #social-events side by side)**.
+## Display and schedule
 
-- Each slide owns a **120 s slot**, and the **1 s crossfade is the last second of that slot**, so the loop is exactly **6 minutes**.
-- Time is measured from timestamps, not counted in timer ticks, so a throttled or suspended browser lands on the right slide.
-- **Social alternates platform per loop**: Instagram on loop 1, LinkedIn on loop 2, and so on. The platform never changes while the social slide is visible.
-- **Slide 1** is the approved `public/hive-video-wall-4k.png`, shown whole and untouched, with no overlay and no honeycomb.
-- The stage is a fixed **3840×2160** canvas scaled uniformly and letterboxed in black for other aspect ratios.
-- `prefers-reduced-motion` turns the crossfade into a straight cut; the 6-minute loop is unchanged.
+The initial schedule is HIVE artwork → social → Slack, each 120 seconds, with the final second used for the fade. The admin panel saves per-slide durations of 3–3,600 whole seconds, enable/disable choices, order and up to twenty slides including uploaded images. Instagram and LinkedIn alternate on successive automatic loops. Manual selections hold until an admin resumes; resume begins at the selected slide.
 
-## URL options
+The player uses a shared server-time anchor, so reloads and suspended clients catch up to the same schedule. Settings and holds survive server restarts. Unchanged settings polling does not remount the content. Image replacement waits for decoding and retains the previous working image if replacement fails. Images use contain sizing on black without cropping/stretching.
 
-| URL | Effect |
-|---|---|
-| `/` | Normal display. No controls, cursor hidden. |
-| `/?slide=logo\|social\|slack` | Start on that slide and hold it. Works in any mode; unknown values (including the deferred calendar) are ignored. |
-| `/?preview=1` | Shows the preview control bar and enables the options below. |
-| `&duration=3..120` | Preview only. Seconds per slot, instead of 120. Anything outside 3–120 or not a plain number is ignored and the default stays. The fade stays 1 s. |
-| `&platform=instagram\|linkedin` | Preview only. Forces the social slide's platform. |
+The native stage is 3840 × 2160, uniformly scaled and letterboxed. The supplied default HIVE artwork remains unmodified. Reduced motion uses cuts. Microsoft calendar remains excluded while access and implementation are pending.
 
-Examples: `/?preview=1&duration=5` (full loop in 15 s), `/?preview=1&slide=social&platform=linkedin`.
+Normal `/display` has no operator controls. For local review, `/display?preview=1` enables the legacy independent preview toolbar, keyboard shortcuts 1–3, arrows, Space, P, F and H; `&duration=3..120`, `&slide=logo|social|slack` and `&platform=instagram|linkedin` affect that preview only. Preview mode is not remote TV control and does not modify the saved schedule.
 
-### Preview keys (only with `?preview=1`)
+## Source map
 
-| Key | Action |
-|---|---|
-| `←` `→` | previous / next slide |
-| `1` `2` `3` | logo / social / slack |
-| `Space` | pause / resume |
-| `P` | platform: auto → Instagram → LinkedIn |
-| `F` | fullscreen |
-| `H` | help (also lists any rejected URL values) |
+| Path | Responsibility |
+| --- | --- |
+| `src/App.tsx` | Route boundary; admin and legacy preview load separately |
+| `src/display/` | TV rendering, stable image loading and legacy preview |
+| `src/admin/` | Admin login, remote selection, schedule editing and uploads |
+| `src/lib/player-schedule.ts` | Variable slide timing, fades, holds and platform alternation |
+| `src/data/settings.ts` | Shared player/API contract |
+| `src/hooks/usePlayerSettings.ts` | Serial two-second schedule polling and server clock correction |
+| `src/components/` | Reusable slide content; calendar component remains dormant |
+| `server/player.ts` | Validated atomic settings/upload persistence |
+| `server/http.ts`, `server/session.ts` | Read/write role separation, HTTP and signed sessions |
+| `server/slack.ts` | Fixed-allowlist read-only Slack polling and stale expiry |
+| `scripts/fetch-social.mjs` | Hourly source refresh and cached post/QR updates |
+| `scripts/production.mjs` | Non-overlapping refresh worker and API supervision |
+| `Dockerfile`, `deploy/` | Nonroot production image, Unraid template and proxy helper |
+| `public/` | Supplied logo, local Archivo Black/Barlow fonts and favicon |
 
-The same actions are buttons in the bar, along with a readout of slide, time in slot, loop number and platform.
+## Data, authentication and portability
 
-## Where things live
+The public display reads `/api/player` and `/api/display`; admin APIs require a signed HttpOnly session created by `/api/admin/session`. Mutations check origin and authentication; uploaded PNG/JPEG/WebP files are bounded and validated server-side. Display credentials cannot edit admin state. APIs and uploads bypass shared caches. [Full API/storage contract](docs/admin-api.md).
 
-```
-src/config.ts            time zone, timing, account labels, Slack channel names (no secrets)
-src/lib/schedule.ts      slot/fade/loop maths, platform alternation, preview stepping
-src/lib/calendar.ts      Monday-start week, today, local midnight, event-to-day grouping
-src/lib/params.ts        URL parameter validation
-src/lib/slack-days.ts    Purdue-local message grouping and Today labels
-src/data/types.ts        the adapter contract: DisplayData and DisplayDataSource
-src/data/sample.ts       initial blank state
-src/data/api.ts          same-origin authenticated display fetch
-src/components/          Stage, three active slides, deferred CalendarSlide, Decor, PreviewControls
-src/hooks/               playback clock, data polling, reduced motion, stage scaling
-src/styles.css           all styling on the 3840×2160 stage, Purdue palette only
-server/                  Slack polling, emoji normalization, private config, sessions and tests
-server/vendor/           pinned local emoji mapping and its MIT license
-scripts/                 dev launcher, private config/checker and emoji-map regeneration
-tests/                   schedule, params, calendar and message-day grouping tests
-public/                  logo art, local fonts, favicon
-```
+All durable state lives in `HIVE_TV_STATE_DIR`: protected `server.env`, `ig_token`, cached `social.json`/`media`, `player.json`, and `uploads/`. Slack text stays in memory. Back up player settings with uploads, and protect backups containing credentials. This JSON store supports one server process, not concurrent replicas.
 
-### Integration and security
+Domain changes belong to `HIVE_PUBLIC_ORIGIN`, DNS and the HTTPS proxy. Frontend API/image URLs are relative to the origin. Moving into HIVE's main website also requires routing the app's API and asset paths; do not forward only `/display`. Follow [migration instructions](docs/deployment.md#domain-migration-and-a-future-hive-website).
 
-`src/data/api.ts` loads display-safe data from the backend. Slack credentials are read from a protected file outside the checkout, never from `VITE_*` variables. Once Slack is configured, the browser must unlock with a separate display access code. Its signed HttpOnly cookie lasts 30 days. Private JSON is never shared-cacheable. See [architecture](docs/architecture.md) and [Slack setup](docs/slack.md).
+## Verification and remaining commissioning
 
-The connector handles workspace/bot verification, fixed channel IDs, optional social-events, recent top-level text, edits/deletions, pagination, rate limits, bounded name caching and stale expiry. It never posts to Slack. The channel layout shows the recent message window oldest to newest, anchored at the newest post. Full paragraphs use natural heights, smaller type and a top fade. Oversized newest posts scroll slowly; day labels use Purdue local dates with Today for the current day and one gold line beneath. Standard Slack emoji render as Unicode; here/channel broadcasts are removed.
+The current implementation passes 97 tests and the production build. Browser checks cover remote selection, held social platform, uploaded images, timing updates, unchanged polling, image fallback, auth cleanup, concurrent edits, stale responses and sign-out races. [Verification records](docs/verification.md).
 
-## Current limits
-
-- Live announcements read and author names are verified. The user installed/invited the Slack app; the token stays in private backend configuration. Real post/edit/delete recovery and physical TV commissioning remain to test.
-- Microsoft integration is deferred beyond v1; there is no calendar slot. No admin UI, per-device pairing, container deployment or DNS changes.
-- Social refresh requires the external Instagram credential, local hourly timer, QR/media tools and Chromium described in [social operation](docs/social.md). LinkedIn depends on its public Page/embed remaining accessible.
-- Real post QR codes are generated automatically with `qrencode`; physical TV scanning remains to verify.
-- Browser layout has been checked at 3840×2160 and 1600×1000, but the physical TV, Windows startup and overnight recovery remain commissioning work. See [verification](docs/verification.md).
-
-## More documentation
-
-- [docs/microsoft-outlook.md](docs/microsoft-outlook.md)
-- [docs/slack.md](docs/slack.md)
-- [docs/pending-inputs.md](docs/pending-inputs.md)
-- [docs/windows-player.md](docs/windows-player.md)
-- [docs/architecture.md](docs/architecture.md)
-- [docs/social.md](docs/social.md)
-- [docs/verification.md](docs/verification.md)
+The physical TVs, HDMI, Windows autostart, room-distance QR readability and an overnight run still need commissioning. Admin's preview/readout follows the server clock; it does not prove the TV laptop is connected. [Windows player guide](docs/windows-player.md).
