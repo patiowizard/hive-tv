@@ -6,7 +6,7 @@ The running image was built from app commit `cbafc76`; its local image ID is `sh
 
 Verified: real nonroot Chromium and media/QR tools, both Slack channels, both social sources, initial/restart social refresh, MP4 ranges, public playerAPI, anonymous admin denial, authenticated remote selection/resume, and settings surviving restart. The old laptop social timer was disabled after production refresh succeeded. Actual hourly elapsed-time operation, physical-TV/Windows/overnight behavior and the interactive Unraid GUI still need commissioning. Template, labels and registration are verified; its GUI redirects to a login screen.
 
-Public resolvers1.1.1.1/8.8.8.8 resolve the A record. This laptop's system resolver initially retained an NXDOMAIN response; HTTPS requests to the publicIP with the correct hostname validate the certificate and app. Existing negative DNS caches must expire. On a home network without NAT loopback, use an approved split-DNS route when required; do not change public DNS to a LAN address.
+Public resolvers1.1.1.1/8.8.8.8 resolve the A record. This laptop initially retained an NXDOMAIN response, which has now cleared. Normal hostname HTTPS and the live collaborative browser both work; TLS and application responses were also verified directly at the public IP. On a home network without NAT loopback, use an approved split-DNS route when required; do not change public DNS to a LAN address.
 
 ## Architecture and approved scope
 
