@@ -14,8 +14,14 @@ export function useMessageFeed(contentKey: string, active: boolean) {
     let cancelled = false;
     let interrupted = false;
     let startedAt = 0;
-    const updateFade = () => setFaded(viewport.scrollTop > 2);
-    const interrupt = () => { interrupted = true; cancelAnimationFrame(frame); };
+    let trimmed = false;
+    // A hidden older card leaves clean space above, so there is nothing to fade.
+    const updateFade = () => setFaded(!trimmed && viewport.scrollTop > 2);
+    const trim = (top: number | null) => {
+      trimmed = top !== null;
+      for (const item of list.children) (item as HTMLElement).classList.toggle('message--clipped', top !== null && (item as HTMLElement).offsetTop < top);
+    };
+    const interrupt = () => { interrupted = true; cancelAnimationFrame(frame); trim(null); updateFade(); };
     const position = () => {
       cancelAnimationFrame(frame);
       const latest = list.lastElementChild as HTMLElement | null;
@@ -23,6 +29,8 @@ export function useMessageFeed(contentKey: string, active: boolean) {
       const oversized = latest && latest.offsetHeight > viewport.clientHeight - 40;
       const start = oversized ? Math.min(end, Math.max(0, latest.offsetTop - 24)) : end;
       viewport.scrollTop = start;
+      // Normal feeds show whole cards only; an oversized newest post scrolls instead.
+      trim(oversized ? null : viewport.scrollTop);
       updateFade();
       // Only a post taller than the column needs automatic movement. All text
       // remains present and can also be scrolled manually; rows never clamp.
