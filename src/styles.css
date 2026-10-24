@@ -62,10 +62,9 @@ ul, ol { list-style: none; }
 
 .decor { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .hex { fill: none; }
-.hex--outline { stroke: var(--gold); stroke-opacity: 0.4; }
-.hex--dim { stroke: var(--aged); stroke-opacity: 0.8; }
-.hex--gold { fill: var(--gold); }
-.hex--aged { fill: var(--aged); }
+.hex--outline { stroke: var(--gold); }
+/* Black seam keeps touching gold cells reading as separate hexagons. */
+.hex--gold { fill: var(--gold); stroke: var(--black); }
 .slant polygon { fill: var(--gold); }
 
 /* ---------- slide 1: logo ---------- */
