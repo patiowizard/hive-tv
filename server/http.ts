@@ -1,3 +1,6 @@
+import { SocialStore } from './social/store.ts';
+import { InstagramClient } from './social/meta.ts';
+import { SocialService, validSignature, parseEvents } from './social/service.ts';
 import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -73,6 +76,9 @@ export function createDisplayServer(config: ServerConfig, feed: Feed | null, dis
   if (config.publicOrigin) allowedHosts.add(new URL(config.publicOrigin).host);
   const root = resolve(distPath);
   const store = new PlayerStore(config.stateDir, now);
+  const socialStore = new SocialStore(config.stateDir, now);
+  const instagram = new InstagramClient(config.social || { accountId: '', appSecret: '', verifyToken: '', sendsAllowed: false, version: 'v26.0' }, config.stateDir);
+  const social = new SocialService(socialStore, instagram);
   const adminConfigured = config.adminKey.length >= 12;
 
   function json(res: ServerResponse, code: number, body: object) {
@@ -141,6 +147,24 @@ export function createDisplayServer(config: ServerConfig, feed: Feed | null, dis
       if (!req.headers.host || !allowedHosts.has(req.headers.host)) return json(res, 403, { error: 'host_not_allowed' });
       const path = new URL(req.url || '/', 'http://local.invalid').pathname;
       if (path === '/healthz' && req.method === 'GET') return json(res, 200, { ok: true });
+      if (path === '/api/webhooks/instagram') {
+        const settings = instagram.config;
+        if (!settings.accountId || !settings.verifyToken || !settings.appSecret) return json(res, 503, { error: 'webhook_not_configured' });
+        if (req.method === 'GET') {
+          const query = new URL(req.url!, 'http://local.invalid').searchParams;
+          if (query.get('hub.mode') !== 'subscribe' || !equalSecret(query.get('hub.verify_token') || '', settings.verifyToken)) return json(res, 403, { error: 'verification_failed' });
+          const challenge = query.get('hub.challenge');
+          if (!challenge || !/^\d{1,100}$/.test(challenge)) throw new ApiError(400, 'invalid_challenge');
+          res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }); return res.end(challenge);
+        }
+        if (req.method !== 'POST') return json(res, 405, { error: 'method_not_allowed' });
+        const raw = await readBody(req, 256*1024);
+        if (!validSignature(raw, typeof req.headers['x-hub-signature-256'] === 'string' ? req.headers['x-hub-signature-256'] : undefined, settings.appSecret)) return json(res, 403, { error: 'invalid_signature' });
+        let payload: unknown;
+        try { payload = JSON.parse(raw.toString('utf8')); } catch { throw new ApiError(400, 'invalid_json'); }
+        socialStore.ingest(parseEvents(payload, settings.accountId, now()));
+        return json(res, 200, { ok: true });
+      }
       if (path.startsWith('/api/')) {
         const mutating = !['GET', 'HEAD', 'OPTIONS'].includes(req.method || '');
         if ((mutating && !originAllowed(req)) || req.headers['sec-fetch-site'] === 'cross-site' || (req.headers.origin && !originAllowed(req))) return json(res, 403, { error: 'origin_not_allowed' });
@@ -150,9 +174,31 @@ export function createDisplayServer(config: ServerConfig, feed: Feed | null, dis
         if (path.startsWith('/api/admin/')) {
           if (!adminConfigured) return json(res, 503, { error: 'admin_not_configured' });
           if (!isAdmin) return json(res, 401, { error: 'admin_locked' });
+          if (path === '/api/admin/session' && req.method === 'GET') return json(res, 200, { ok: true });
           if (path === '/api/admin/session' && req.method === 'DELETE') {
             res.setHeader('Set-Cookie', clearAdminCookie(!!config.publicOrigin));
             return json(res, 200, { ok: true });
+          }
+          if (path.startsWith('/api/admin/social/')) {
+            if (path === '/api/admin/social/state' && req.method === 'GET') return json(res, 200, socialStore.snapshot());
+            if (path === '/api/admin/social/connection' && req.method === 'GET') return json(res, 200, await instagram.connection(config.publicOrigin));
+            if (path === '/api/admin/social/media' && req.method === 'GET') return json(res, 200, { media: await instagram.media() });
+            if (path === '/api/admin/social/rules' && req.method === 'PUT') return json(res, 200, socialStore.save(await readJson(req)));
+            if (path === '/api/admin/social/pause' && req.method === 'PUT') {
+              const body = await readJson(req) as any;
+              if (typeof body?.paused !== 'boolean') throw new ApiError(400, 'invalid_pause');
+              if (!body.paused) {
+                const connection = await instagram.connection(config.publicOrigin);
+                if (!connection.sendsAllowed || !connection.webhookConfigured || !connection.verifiedAccount || connection.subscription !== 'subscribed' || connection.commentAccess !== 'verified') throw new ApiError(400, 'social_setup_incomplete');
+              }
+              return json(res, 200, socialStore.pause(body.revision, body.paused));
+            }
+            if (path === '/api/admin/social/simulate' && req.method === 'POST') {
+              const body = await readJson(req) as any;
+              if (typeof body?.mediaId !== 'string' || !/^\d{1,40}$/.test(body.mediaId) || typeof body.text !== 'string' || body.text.length > 10000) throw new ApiError(400, 'invalid_simulation');
+              return json(res, 200, socialStore.simulate(body.mediaId,body.text));
+            }
+            return json(res, 404, { error: 'not_found_or_method' });
           }
           if (path === '/api/admin/settings' && req.method === 'GET') return json(res, 200, { settings: await store.snapshot(), serverTime: now() });
           if (path === '/api/admin/settings' && req.method === 'PUT') return json(res, 200, { settings: await store.update(await readJson(req)), serverTime: now() });
@@ -187,7 +233,7 @@ export function createDisplayServer(config: ServerConfig, feed: Feed | null, dis
       if (path === '/') { res.writeHead(302, { Location: '/display', 'Cache-Control': 'no-store' }); return res.end('Player moved to /display'); }
       const decoded = decodeURIComponent(path);
       if (decoded.includes('\\') || decoded.includes('\0') || decoded.split('/').some(part => part.startsWith('.'))) return json(res, 404, { error: 'not_found' });
-      const file = resolve(root, ['/display', '/admin'].includes(decoded) ? 'index.html' : decoded.slice(1));
+      const file = resolve(root, ['/display', '/admin', '/admin/av', '/admin/social'].includes(decoded) ? 'index.html' : decoded.slice(1));
       if (!file.startsWith(root + sep) || !MIME[extname(file)]) return json(res, 404, { error: 'not_found' });
       let content: Buffer;
       try { content = await readFile(file); } catch { return json(res, 404, { error: 'not_found' }); }
@@ -198,6 +244,8 @@ export function createDisplayServer(config: ServerConfig, feed: Feed | null, dis
       else res.end();
     }
   });
+  server.once('listening', () => social.start());
+  server.once('close', () => { void social.close(); });
   server.requestTimeout = 30_000;
   server.headersTimeout = 10_000;
   server.maxRequestsPerSocket = 1000;

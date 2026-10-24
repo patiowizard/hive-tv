@@ -1,5 +1,7 @@
 # Display, administration and persistent state
 
+The shared shell also uses `GET /api/admin/session`. Instagram automation endpoints and the separately signed webhook are documented in [the Social API guide](social-automation.md#api-and-verification). They retain the existing admin-session and same-origin protections except for the signed public webhook route.
+
 The TV laptop opens `/display`. A separate computer opens `/admin` to edit the running schedule and select a slide remotely. `/` redirects to `/display`; both application routes serve the compiled SPA. Unknown paths do not fall back to the SPA.
 
 ## Configuration and access

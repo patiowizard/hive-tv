@@ -1,5 +1,7 @@
 # Operating the HIVE TVs
 
+The admin now has top-level **AV | Social** navigation. AV retains the TV controls below; Social contains Instagram comment rules, previews and activity. See [Instagram automation setup](social-automation.md) for the separate Meta setup and live-delivery gates.
+
 One laptop opens `/display` in a full-screen browser and sends that picture to the room's TVs through HDMI. A different laptop opens `/admin`. Both use the same server; admin commands change the actual TV playback within about two seconds. This is a shared channel: every open display follows the same schedule and remote selection.
 
 ## Sign in

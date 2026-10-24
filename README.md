@@ -3,12 +3,14 @@
 A 4K signage player with a separate remote control panel. React + TypeScript + Vite, a Node backend, read-only Slack polling, and hourly Instagram/LinkedIn refresh.
 
 - **`/display`** is the TV surface. One laptop opens it full screen and sends the picture to the TVs through HDMI.
-- **`/admin`** runs on another laptop. After signing in, choose and hold any saved slide, resume rotation, edit each slide's duration, replace logo artwork, or upload event images.
+- **`/admin`** opens the shared **AV | Social** administration shell. `/admin/av` runs on another laptop. After signing in, choose and hold any saved slide, resume rotation, edit each slide's duration, replace logo artwork, or upload event images.
 - Both talk to the same server. Changes reach open displays within about two seconds; they do not depend on the admin laptop being connected to the TVs.
 - `/display` automatically requests a screen wake lock and recovers it after returning to the tab. See [Windows playback](docs/windows-player.md) for media-playback research, managed sign-in locks and on-device verification.
 - Open `/display?awake=1` on the TV laptop to see whether its browser grants or denies the wake lock. The normal display has no diagnostic overlay.
 
 The current rollout uses `https://hive.andresmakes.net`. Display content, including the configured Slack feed, is public at the user's request. Admin changes require a separate code. [Operation guide](docs/admin.md) · [Deployment and domain migration](docs/deployment.md) · [Agent instructions](AGENTS.md).
+
+Instagram comment automation is implemented locally with delivery paused by default. `/admin/social` contains draft rules, dry-run matching, account diagnostics and activity. Complete the [Meta setup and operation guide](docs/social-automation.md) before enabling any outbound delivery.
 
 ## Run locally
 
@@ -43,7 +45,8 @@ Normal `/display` has no operator controls. For local review, `/display?preview=
 | --- | --- |
 | `src/App.tsx` | Route boundary; admin and legacy preview load separately |
 | `src/display/` | TV rendering, stable image loading and legacy preview |
-| `src/admin/` | Admin login, remote selection, schedule editing and uploads |
+| `src/admin/` | Shared admin shell, AV controls and Social automation editor |
+| `server/social/` | Instagram client, durable automation store and serial worker |
 | `src/lib/player-schedule.ts` | Variable slide timing, fades, holds and platform alternation |
 | `src/data/settings.ts` | Shared player/API contract |
 | `src/hooks/usePlayerSettings.ts` | Serial two-second schedule polling and server clock correction |

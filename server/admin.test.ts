@@ -127,7 +127,7 @@ test('settings persist, validate all schedule rules and reject racing revisions'
     assert.equal(restored.revision, 1); assert.deepEqual(restored.slides, slides);
     const persisted = JSON.parse(await readFile(join(f.config.stateDir, 'player.json'), 'utf8'));
     assert.deepEqual(persisted, restored);
-    assert.deepEqual((await readdir(f.config.stateDir)).sort(), ['player.json', 'uploads']);
+    assert.deepEqual((await readdir(f.config.stateDir)).sort(), ['automations.sqlite', 'player.json', 'uploads']);
   } finally { await f.close(); }
 });
 

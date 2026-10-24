@@ -2,6 +2,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import { parseEnv } from 'node:util';
+import type { SocialConfig } from './social/meta.ts';
 import type { SlackPollerConfig } from './slack.ts';
 
 export interface ServerConfig {
@@ -16,6 +17,7 @@ export interface ServerConfig {
   slack: SlackPollerConfig | null;
   missingSlackFields: string[];
   configPath: string;
+  social?: SocialConfig;
 }
 
 export function defaultConfigPath(env: NodeJS.ProcessEnv = process.env): string {
@@ -77,7 +79,13 @@ export function parseConfig(env: NodeJS.ProcessEnv, configPath = '(environment)'
     maxMessages: 12,
     resolveNames: env.SLACK_RESOLVE_NAMES !== 'false',
   };
-  return { host, port, publicOrigin, displayKey, adminKey, publicDisplay, stateDir, requireAuth, slack, missingSlackFields, configPath };
+  const accountId = env.HIVE_INSTAGRAM_ACCOUNT_ID?.trim() || '';
+  if (accountId && !/^\d{1,40}$/.test(accountId)) throw new Error('Invalid HIVE_INSTAGRAM_ACCOUNT_ID');
+  const version = env.HIVE_META_API_VERSION || 'v26.0';
+  if (!/^v\d+\.0$/.test(version)) throw new Error('Invalid HIVE_META_API_VERSION');
+  if (env.HIVE_SOCIAL_SEND_ENABLED && !['true','false'].includes(env.HIVE_SOCIAL_SEND_ENABLED)) throw new Error('Invalid HIVE_SOCIAL_SEND_ENABLED');
+  const social: SocialConfig = { accountId, version, appSecret: env.HIVE_META_APP_SECRET?.trim() || '', verifyToken: env.HIVE_META_VERIFY_TOKEN?.trim() || '', sendsAllowed: env.HIVE_SOCIAL_SEND_ENABLED === 'true' };
+  return { social, host, port, publicOrigin, displayKey, adminKey, publicDisplay, stateDir, requireAuth, slack, missingSlackFields, configPath };
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {

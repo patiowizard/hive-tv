@@ -1,0 +1,69 @@
+# Instagram comment automations
+
+Implemented locally on `feature/social-automation`, 2026-10-24. Not deployed or enabled. `/admin/av` and `/admin/social` share the existing admin login; `/admin` defaults to AV. Switching sections preserves unsaved AV and Social drafts. TV availability does not gate Social login or administration.
+
+## Existing app audit
+
+Read-only checks of the existing local external token on 2026-10-24 verified account `@hive.purdue`, ID `39304344829209849`, and successful comment reads. No comment content was retained. `GET /{account-id}/subscribed_apps` returned an empty list. Token-scope enumeration was unsupported, so no exact granted-scope list is claimed. The local config lacked the new account-ID setting, app secret, verify token and live-send opt-in. Production configuration and Meta dashboard review/business verification were not inspected or changed.
+
+The API remains **Instagram API with Instagram Login** at `graph.instagram.com`; no Facebook Page login migration is needed. This integration uses an Instagram User access token in the existing private `ig_token` file. The existing hourly media refresh remains its sole refresh owner. The automation client rereads that file and never refreshes it independently.
+
+## Private configuration and Meta setup
+
+Use the existing mode-600 `server.env` in the persistent state directory. Fill these values privately using the deployment's established private editor; never put the app secret or token in chat, git, screenshots or browser storage:
+
+```dotenv
+HIVE_INSTAGRAM_ACCOUNT_ID=39304344829209849
+HIVE_META_APP_SECRET=
+HIVE_META_VERIFY_TOKEN=
+HIVE_META_API_VERSION=v26.0
+HIVE_SOCIAL_SEND_ENABLED=false
+```
+
+The app secret belongs to the existing Meta app, not its Instagram token. Choose a strong private verify token for the webhook handshake and use that same value in Meta. Changing private config requires restarting the app. Environment variables override file values. Preserve all existing configuration and `ig_token`; adding scopes requires Instagram reauthorization, while token refresh alone cannot add them.
+
+1. In the existing Meta app's Instagram Login setup, confirm `instagram_business_basic` and `instagram_business_manage_comments`. The first private reply uses those permissions; this release does not request publishing or follow-up messaging permissions. [Private Replies](https://developers.facebook.com/documentation/instagram-platform/private-replies.md).
+2. Deploy the reviewed app with the current persistent mount, public HTTPS origin and `HIVE_SOCIAL_SEND_ENABLED=false`. The callback is `${HIVE_PUBLIC_ORIGIN}/api/webhooks/instagram`. Configure this URL and the private verify token in Meta and subscribe the app to `comments`.
+3. Enable HIVE's account subscription using the Instagram User token and `POST https://graph.instagram.com/v26.0/39304344829209849/subscribed_apps` with `subscribed_fields=comments`. Use a private authorized API tool. This is a separate operation from selecting the app's webhook fields. This release does not mutate Meta subscriptions from the panel.
+4. Confirm Meta's production access requirements. The current webhook setup guide specifies Advanced Access for Instagram Login, business verification for production, and a published/Live app. Prepare any dashboard-requested review demonstration, privacy policy and deletion information. Standard Access for owned-account comment reads does not prove production notification eligibility. [Webhook setup](https://developers.facebook.com/documentation/instagram-platform/webhooks/setup.md), [field permissions](https://developers.facebook.com/documentation/instagram-platform/webhooks/fields.md).
+5. Use **Social → Check connection**, or `node scripts/check-instagram.mjs`. Checks are read-only, return sanitized status, and verify account identity, a comment read on recent media and the account subscription. The panel cannot verify business verification/App Review. No recent media means comment access remains unverified.
+6. Create an approved rule as a draft. Preview a sample comment, check the exact text/link, then enable the rule for new comments. Higher priority wins overlapping rules; ties use stable rule ID ordering. Editing cancels already queued actions for that rule. Old events are not replayed by editing a rule.
+7. Only after production readiness and approved live testing, set `HIVE_SOCIAL_SEND_ENABLED=true`, restart, check connection and press **Resume delivery**. The application additionally requires matching account identity, verified comment access, configured webhook secrets and a comments subscription before unpausing. Global delivery starts paused in a new database. Do not turn this on merely to check the panel.
+
+## Behavior and recovery
+
+Rules target one owned post/Reel. Keywords and phrases match case-insensitively with Unicode-aware boundaries. Draft previews include disabled rules and never send. Actual delivery also checks activation time, dates, account/media ownership, top-level comment status and HIVE self-comments. One private message per commenter per rule is the product default, in addition to Meta's one private reply per comment.
+
+The first message is plain text plus an optional HTTPS URL. Public acknowledgment waits for confirmed private-message success. There are no button templates, automated follow-up conversations, Live handling, publishing or scheduling in this release.
+
+Private replies expire seven days after the comment. Further messaging requires a recipient response and its 24-hour window; this release does not implement it. [Meta's limits](https://developers.facebook.com/documentation/instagram-platform/private-replies.md).
+
+**Pause all delivery** stops new dispatches; an already in-flight request may complete. Signed events continue to be stored. Resuming can process the pending eligible backlog; it does not discard it. Rule changes cancel queued copy. Invalid/expired events are skipped, temporary verification failures back off for up to five attempts, and rate-limited sends retry with bounded backoff. Permission failures pause delivery.
+
+If a timeout or server restart leaves delivery uncertain, activity shows **unknown** and the public acknowledgment is skipped. Check the account's Instagram inbox/comment thread using the recorded comment ID. There is deliberately no blind retry button for an unknown send. Confirmed actions retain Meta IDs in the private database for reconciliation. Never manually change an unknown action to queued without establishing that it was not delivered.
+
+## Persistence, backup and deletion
+
+`server/social/` owns the signed ingress/parser, Instagram client, SQLite store and serial worker. `automations.sqlite` is mode 600 beneath `HIVE_TV_STATE_DIR`. Schema migrations use `PRAGMA user_version` (currently 2), reject newer unsupported versions and recover interrupted send records as unknown. One API process owns dispatch; do not run two API processes against one database. The deployed server owns the worker; an admin laptop need not stay open.
+
+Back up the persistent state with the container stopped, or use a consistent SQLite backup. Copying the live file during a write is not a supported backup. Restore the matching database and private config together; preserve UID99/GID100 ownership in the container. A restored old backup can reintroduce old delivery state, so leave the server send gate off, reconcile activity against Instagram and only then resume. Rollback to older code must preserve the database separately rather than deleting it.
+
+Comment/event/message bodies and synthetic previews are removed after 30 days by hourly maintenance. Pending/queued work expires after seven days. Minimal comment/author/rule/action identifiers remain as deduplication tombstones; clearing them can permit duplicate sends. Activity returns at most 100 recent records and never exposes secrets or full incoming payloads. The public TV APIs do not read or serve automation state.
+
+For a data-deletion request: pause delivery, stop the container, identify the affected comment/author IDs and remove their rows from `inbox`, `actions` and any identifiable `simulations` with an authorized private SQLite tool. Keep delivery paused while reconciling affected rules; removing deduplication records can permit repeat delivery. Delete affected protected backups according to the same retention policy. This is an operator procedure, not a public deletion endpoint or a substitute for Meta's required deletion instructions.
+
+## API and verification
+
+- `GET /api/admin/session`: authenticate the shell independently of AV settings.
+- `GET /api/admin/social/state`: revision, global pause, saved rules, recent activity and worker/webhook timestamps.
+- `GET /api/admin/social/connection`: read-only account/token/comment/subscription diagnostics.
+- `GET /api/admin/social/media`: up to 50 recent owned posts; an older media ID may be entered manually and is verified before delivery.
+- `PUT /api/admin/social/rules`: `{ revision, rule }`; validates bounded text, keywords, HTTPS URLs, dates and priorities; returns the updated state. Rules are paused by setting `enabled:false`; physical deletion is not exposed.
+- `PUT /api/admin/social/pause`: `{ revision, paused }`; resume enforces connection readiness and server opt-in.
+- `POST /api/admin/social/simulate`: `{ mediaId, text }`; returns a proposed match and records a simulation without sending.
+- `GET /api/webhooks/instagram`: Meta challenge verification.
+- `POST /api/webhooks/instagram`: bounded raw-body SHA256 signature verification, account allowlist, durable deduplicated ingress and prompt acknowledgment. Only this route bypasses admin cookies/browser Origin checks. It does not bypass Host validation.
+
+Admin endpoints retain separate admin-session authorization, same-origin mutations and no-store responses. Revision conflicts require reloading current state before reviewing and saving the preserved draft. The worker never logs upstream responses.
+
+Automated coverage includes signature tampering/foreign accounts, duplicate and self/nested comments, activation/expiry, overlap priority, pause and send gates, token secrecy, verification retries, 429/403 delivery behavior, unknown outcomes, restart recovery and retention. Browser evidence uses a temporary synthetic server: draft save, matching and substring rejection, AV draft preservation, desktop/mobile rendering and zero real sends. Real production webhook delivery and actual private/public sends remain untested until the Meta setup and authorized live test.
