@@ -4,6 +4,8 @@ Target: the user's dedicated Windows laptop, attached to the room TV, using Fire
 
 ## Keeping the display awake
 
+For an on-device test, open `/display?awake=1`. The optional status overlay shows `active` only after the browser grants a lock; it also reports `requesting`, `denied` (including the browser's reason), `unsupported` or `released`. Click the page to retry, or let automatic recovery run. **Hide status** returns to the normal display, which requests the same wake lock without the overlay. An active lock confirms the browser request, not an exemption from Windows sign-in policy.
+
 `/display` automatically requests a screen wake lock while its tab is visible. It reacquires it after returning to the tab, on browser activation or interaction, and retries every 30 seconds if the OS releases or denies it. Leaving the display releases the lock; `/admin` and the development preview do not request one. No click or mouse movement is normally needed.
 
 This uses the browser's [Screen Wake Lock API](https://developer.mozilla.org/en-US/docs/Web/API/Screen_Wake_Lock_API) and requires HTTPS (or localhost) and a supported browser. Low battery, power-saving mode, browser permissions or Windows policy can deny it. It cannot wake a computer that is already asleep, recover a closed browser, or override lid-close behavior or a TV's own sleep timer.

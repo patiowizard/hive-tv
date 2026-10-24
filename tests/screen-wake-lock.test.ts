@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { keepScreenAwake } from '../src/lib/screen-wake-lock.ts';
+import type { ScreenWakeLockStatus } from '../src/lib/screen-wake-lock.ts';
 
 class Lock extends EventTarget {
   released = false;
@@ -33,7 +34,9 @@ function environment() {
     page, browser, intervals, locks,
     get requests() { return requests; },
     setRequest(next: () => Promise<Lock>) { request = next; },
-    start() { return keepScreenAwake(page as unknown as Document, browser as unknown as Window, wakeLock); },
+    start(onStatus?: (status: ScreenWakeLockStatus) => void) {
+      return keepScreenAwake(page as unknown as Document, browser as unknown as Window, wakeLock, onStatus);
+    },
     visibility(value: string) {
       page.visibilityState = value;
       page.dispatchEvent(new Event('visibilitychange'));
@@ -130,4 +133,36 @@ test('unsupported browsers do not start timers or prevent playback', () => {
   assert.equal(env.requests, 0);
   assert.equal(env.intervals.size, 0);
   stop();
+});
+
+test('diagnostics distinguish denied requests from a granted lock and system release', async () => {
+  const env = environment();
+  const statuses: ScreenWakeLockStatus[] = [];
+  env.setRequest(async () => { throw new Error('Wake Lock permission request denied'); });
+  const stop = env.start(status => statuses.push(status));
+  await settle();
+  assert.equal(statuses.at(-1)?.state, 'denied');
+  assert.equal(statuses.at(-1)?.message, 'Wake Lock permission request denied');
+  assert.equal(statuses.some(status => status.state === 'active'), false);
+  const granted = new Lock();
+  env.setRequest(async () => granted);
+  env.browser.dispatchEvent(new Event('focus'));
+  await settle();
+  assert.equal(statuses.at(-1)?.state, 'active');
+  await granted.release();
+  assert.equal(statuses.at(-1)?.state, 'released');
+  stop();
+});
+
+test('late rejection after cleanup never publishes a stale diagnostic', async () => {
+  const env = environment();
+  let reject!: (error: Error) => void;
+  env.setRequest(() => new Promise<Lock>((_, fail) => { reject = fail; }));
+  const statuses: ScreenWakeLockStatus[] = [];
+  const stop = env.start(status => statuses.push(status));
+  stop();
+  const count = statuses.length;
+  reject(new Error('NotAllowedError'));
+  await settle();
+  assert.equal(statuses.length, count);
 });

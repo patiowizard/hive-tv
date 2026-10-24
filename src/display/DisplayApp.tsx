@@ -53,9 +53,17 @@ function DisplayContent({ settings, clockOffset }: { settings: PlayerSettings; c
 
 /** TV surface: administration is handled remotely through /admin. */
 export default function DisplayApp() {
-  useScreenWakeLock();
+  const wakeLock = useScreenWakeLock();
   const { settings, clockOffset, locked } = usePlayerSettings();
   useEffect(() => { document.body.classList.remove('is-preview'); }, []);
-  if (locked) return <UnlockDisplay />;
-  return settings ? <DisplayContent settings={settings} clockOffset={clockOffset} /> : <Stage><LogoSlide /></Stage>;
+  const showWakeStatus = new URLSearchParams(window.location.search).get('awake') === '1';
+  return <>
+    {locked ? <UnlockDisplay /> : settings ? <DisplayContent settings={settings} clockOffset={clockOffset} /> : <Stage><LogoSlide /></Stage>}
+    {showWakeStatus && <aside className="wake-status" aria-label="Screen wake lock test">
+      <p role="status">Keep awake: <strong>{wakeLock.state}</strong></p>
+      <p>{wakeLock.state === 'active' ? 'Browser granted the screen wake lock. Leave this tab visible to test.'
+        : wakeLock.message || 'The display retries automatically. Click anywhere to retry now.'}</p>
+      <a href={window.location.pathname}>Hide status</a>
+    </aside>}
+  </>;
 }

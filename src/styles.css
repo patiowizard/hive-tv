@@ -257,3 +257,8 @@ ul, ol { list-style: none; }
 .unlock input { min-width: 0; width: 100%; padding: 12px; background: var(--black); color: var(--white); border: 2px solid var(--gold); font: inherit; }
 .unlock button { padding: 12px; border: 0; background: var(--gold); color: var(--black); font: 700 22px/1.2 'Barlow', sans-serif; cursor: pointer; }
 .unlock [role='status'] { min-height: 2.8em; }
+
+/* Optional on-device test overlay: /display?awake=1. */
+.wake-status { position: fixed; z-index: 100; left: 24px; bottom: 24px; width: min(560px, calc(100vw - 48px)); padding: 20px; border: 2px solid var(--gold); background: var(--black); color: var(--white); font: 500 24px/1.4 'Barlow', sans-serif; cursor: auto; }
+.wake-status strong, .wake-status a { color: var(--gold); }
+.wake-status p { margin: 0 0 12px; }
