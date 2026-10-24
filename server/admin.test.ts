@@ -217,3 +217,28 @@ test('corrupt persistent settings fail closed without replacing the saved file',
     assert.equal((await readdir(directory)).some(name => name.endsWith('.tmp')), false);
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
+
+
+test('rotation choices round-trip through admin, public playback and a fresh store', async () => {
+  const f = await fixture({ HIVE_PUBLIC_DISPLAY: 'true' });
+  try {
+    const slides = structuredClone(DEFAULT_SETTINGS.slides);
+    slides[1]!.variants = ['linkedin'];
+    slides[2]!.variants = ['announcements'];
+    const saved = await f.request('/api/admin/settings', 'PUT', { revision: 0, slides }, f.adminHeaders);
+    assert.equal(saved.status, 200);
+    const response = await saved.json() as PlayerResponse;
+    assert.deepEqual(response.settings.slides, slides);
+    const publicPlayer = await (await f.request('/api/player')).json() as PlayerResponse;
+    assert.deepEqual(publicPlayer.settings.slides, slides);
+    assert.deepEqual((await new PlayerStore(f.config.stateDir).snapshot()).slides, slides);
+    // Exclusion affects automatic playback; explicit show-and-hold remains available.
+    assert.equal((await f.request('/api/admin/control', 'POST', { action: 'show', slideId: 'slack', platform: 'socialEvents' }, f.adminHeaders)).status, 200);
+    for (const [index, variants] of [[2, []], [2, ['linkedin']], [1, ['announcements']], [2, ['announcements', 'announcements']], [2, 'announcements'], [2, null], [0, ['instagram']]] as const) {
+      const invalid = structuredClone(slides);
+      Object.assign(invalid[index]!, { variants });
+      assert.equal((await f.request('/api/admin/settings', 'PUT', { revision: 2, slides: invalid }, f.adminHeaders)).status, 400);
+    }
+    assert.deepEqual((await new PlayerStore(f.config.stateDir).snapshot()).slides, slides);
+  } finally { await f.close(); }
+});

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, open, readFile, rename, stat, unlink } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { DEFAULT_SETTINGS } from '../src/data/settings.ts';
+import { DEFAULT_SETTINGS, SLIDE_VARIANTS } from '../src/data/settings.ts';
 import type { PlayerSettings, SlideConfig } from '../src/data/settings.ts';
 
 export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
@@ -13,7 +13,7 @@ export class ApiError extends Error {
 function invalid(): never { throw new ApiError(400, 'invalid_settings'); }
 function record(value: unknown): value is Record<string, unknown> { return !!value && typeof value === 'object' && !Array.isArray(value); }
 /** Holdable variants per slide kind: social platforms, or Slack channels. */
-const HELD_VARIANTS = { social: ['instagram', 'linkedin'], slack: ['announcements', 'socialEvents'] } as const;
+const HELD_VARIANTS = SLIDE_VARIANTS;
 function variantFits(slide: SlideConfig, variant: unknown): boolean {
   return (slide.kind === 'social' || slide.kind === 'slack') && (HELD_VARIANTS[slide.kind] as readonly unknown[]).includes(variant);
 }
@@ -24,8 +24,8 @@ export function validateSlides(value: unknown): SlideConfig[] {
   const ids = new Set<string>();
   const kinds = new Set<string>();
   const slides = value.map((item: unknown): SlideConfig => {
-    if (!record(item) || !exactKeys(item, ['id', 'kind', 'title', 'durationSeconds', 'enabled', 'imageUrl'])) invalid();
-    const { id, kind, title, durationSeconds, enabled, imageUrl } = item;
+    if (!record(item) || !exactKeys(item, ['id', 'kind', 'title', 'durationSeconds', 'enabled', 'imageUrl', 'variants'])) invalid();
+    const { id, kind, title, durationSeconds, enabled, imageUrl, variants } = item;
     if (typeof id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(id) || ids.has(id)) invalid();
     if (typeof kind !== 'string' || !['logo', 'social', 'slack', 'image'].includes(kind)) invalid();
     if (kind !== 'image') {
@@ -37,8 +37,13 @@ export function validateSlides(value: unknown): SlideConfig[] {
     if (imageUrl !== undefined && (typeof imageUrl !== 'string' || !imageUrl.startsWith('/api/uploads/') || !UPLOAD_NAME.test(imageUrl.slice('/api/uploads/'.length)))) invalid();
     if (kind === 'image' && !imageUrl) invalid();
     if ((kind === 'social' || kind === 'slack') && imageUrl !== undefined) invalid();
+    if (variants !== undefined) {
+      if ((kind !== 'social' && kind !== 'slack') || !Array.isArray(variants) || !variants.length ||
+        variants.length > SLIDE_VARIANTS[kind].length || new Set(variants).size !== variants.length ||
+        variants.some(variant => !(SLIDE_VARIANTS[kind] as readonly unknown[]).includes(variant))) invalid();
+    }
     ids.add(id);
-    return { id, kind: kind as SlideConfig['kind'], title: title.trim(), durationSeconds: Number(durationSeconds), enabled, ...(imageUrl ? { imageUrl: imageUrl as string } : {}) };
+    return { id, kind: kind as SlideConfig['kind'], title: title.trim(), durationSeconds: Number(durationSeconds), enabled, ...(imageUrl ? { imageUrl: imageUrl as string } : {}), ...(variants !== undefined ? { variants: variants as SlideConfig['variants'] } : {}) };
   });
   if (kinds.size !== 3 || !slides.some(slide => slide.enabled)) invalid();
   return slides;

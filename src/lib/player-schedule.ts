@@ -1,5 +1,6 @@
+import { rotationVariants } from '../data/settings.ts';
 import type { PlayerSettings, SlideConfig } from '../data/settings.ts';
-import { PLATFORMS, SLACK_CHANNELS, platformForLoop, slackChannelForLoop } from './schedule.ts';
+import { PLATFORMS, SLACK_CHANNELS } from './schedule.ts';
 import type { Platform, SlackChannel } from './schedule.ts';
 
 export const PLAYER_FADE_MS = 1_000;
@@ -57,12 +58,18 @@ export function playerPositionAt(settings: PlayerSettings, serverNow: number, re
   const fadeMs = hold || reducedMotion || slides.length === 1 ? 0 : Math.min(PLAYER_FADE_MS, durationMs / 2);
   const fadeProgress = fadeMs > 0 && slotElapsedMs >= durationMs - fadeMs
     ? (slotElapsedMs - (durationMs - fadeMs)) / fadeMs : null;
-  // Platform and Slack channel are explicitly selected only for a hold. Auto always alternates per loop.
+  // Automatic loops cycle only through the saved choices; manual holds can show any variant.
+  const social = settings.slides.find(item => item.kind === 'social');
+  const slack = settings.slides.find(item => item.kind === 'slack');
+  const platforms = social ? rotationVariants(social) : PLATFORMS;
+  const channels = slack ? rotationVariants(slack) : SLACK_CHANNELS;
+  const platformAt = (index: number) => platforms[index % platforms.length] as Platform;
+  const channelAt = (index: number) => channels[index % channels.length] as SlackChannel;
   const held = hold ? settings.playback.platform : null;
-  const platform = (PLATFORMS as readonly unknown[]).includes(held) ? held as Platform : platformForLoop(loop);
-  const channel = (SLACK_CHANNELS as readonly unknown[]).includes(held) ? held as SlackChannel : slackChannelForLoop(loop);
+  const platform = (PLATFORMS as readonly unknown[]).includes(held) ? held as Platform : platformAt(loop);
+  const channel = (SLACK_CHANNELS as readonly unknown[]).includes(held) ? held as SlackChannel : channelAt(loop);
   return { slides, slide, nextSlide: slides[nextIndex]!, loop, nextLoop, slideIndex, nextIndex,
     durationMs, slotElapsedMs, fadeMs, fadeProgress, platform,
-    nextPlatform: hold ? platform : platformForLoop(nextLoop),
-    channel, nextChannel: hold ? channel : slackChannelForLoop(nextLoop) };
+    nextPlatform: hold ? platform : platformAt(nextLoop),
+    channel, nextChannel: hold ? channel : channelAt(nextLoop) };
 }

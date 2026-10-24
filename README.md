@@ -31,7 +31,7 @@ node scripts/production.mjs     # API plus initial/hourly social refresh
 
 ## Display and schedule
 
-The initial schedule is HIVE artwork → social → Slack, each 120 seconds, with the final second used for the fade. The admin panel saves per-slide durations of 3–3,600 whole seconds, enable/disable choices, order and up to twenty slides including uploaded images. Instagram and LinkedIn alternate on successive automatic loops. Manual selections hold until an admin resumes; resume begins at the selected slide.
+The initial schedule is HIVE artwork → social → Slack, each 120 seconds, with the final second used for the fade. The admin panel saves per-slide durations of 3–3,600 whole seconds, enable/disable choices, order and up to twenty slides including uploaded images. Social and Slack cycle through their checked sources on successive automatic loops. In **Slides & timing**, choose Instagram/LinkedIn and #announcements/#social-events independently, then save the schedule. Manual selections hold until an admin resumes; resume begins at the selected slide.
 
 The player uses a shared server-time anchor, so reloads and suspended clients catch up to the same schedule. Settings and holds survive server restarts. Unchanged settings polling does not remount the content. Image replacement waits for decoding and retains the previous working image if replacement fails. Images use contain sizing on black without cropping/stretching.
 

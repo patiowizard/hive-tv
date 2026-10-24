@@ -14,13 +14,15 @@ Sign-in lasts up to thirty days in that browser. Sign out on shared laptops. Cha
 
 ## Change what is on screen
 
-In **Switch the TVs**, click HIVE, Instagram, LinkedIn, Slack, or a saved event image. The selected slide stays up until **Resume rotation** is clicked. Resume starts at the beginning of that slide and continues the saved order. Instagram and LinkedIn alternate on successive automatic loops.
+In **Switch the TVs**, click HIVE, Instagram, LinkedIn, Slack, or a saved event image. The selected slide stays up until **Resume rotation** is clicked. Resume starts at the beginning of that slide and continues the saved order. Social and Slack each cycle through the sources checked in **Slides & timing** on successive automatic loops. Manual **Show & hold** choices can still show an unchecked source.
 
 The small display preview and progress readout follow the server's clock. They confirm what the server is directing clients to show; they are not a heartbeat or screenshot from the physical TV laptop. A sleeping or disconnected TV laptop cannot receive a command until it reconnects.
 
 ## Edit the schedule
 
 Each slide has a duration in whole seconds, from 3 to 3,600. The final second includes the fade. Use the arrows to reorder and **In rotation** to enable or disable a slide. Keep at least one enabled. Click **Save schedule** to apply the complete change and restart automatic rotation. Unsaved edits stay in this browser and do not affect the TVs.
+
+Under Social and Slack, **Include in automatic rotation** lets you check individual sources. For example, uncheck **#social-events** under Slack and save: every Slack slot will show **#announcements**. The Social slide works the same way for Instagram and LinkedIn. Keep at least one source checked per slide; use **In rotation** to disable the whole slide. Existing schedules start with both sources selected.
 
 For the HIVE slide, **Replace image** uploads new artwork; **Restore original artwork** returns to the supplied default. **Add event image** creates an additional slide. A PNG, JPEG or still WebP under 15 MB is accepted; a 16:9 image fits the TVs. Other aspect ratios are contained with black space, never stretched or cropped. Up to twenty slides are supported. Uploaded files are public when display visibility is public: upload only artwork intended for the room's display.
 

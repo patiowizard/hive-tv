@@ -1,3 +1,9 @@
+import { PLATFORMS, SLACK_CHANNELS } from '../lib/schedule.ts';
+import type { Platform, SlackChannel } from '../lib/schedule.ts';
+
+export type SlideVariant = Platform | SlackChannel;
+export const SLIDE_VARIANTS = { social: PLATFORMS, slack: SLACK_CHANNELS } as const;
+
 /** Shared, durable TV schedule and remote-control API contract. */
 export interface SlideConfig {
   id: string;
@@ -6,6 +12,8 @@ export interface SlideConfig {
   durationSeconds: number;
   enabled: boolean;
   imageUrl?: string;
+  /** Automatic rotation only. Omitted on older schedules means all variants. */
+  variants?: SlideVariant[];
 }
 
 export interface PlayerSettings {
@@ -37,3 +45,8 @@ export const DEFAULT_SETTINGS: PlayerSettings = {
   ],
   playback: { mode: 'auto', slideId: null, platform: null, startedAt: 0 },
 };
+
+export function rotationVariants(slide: SlideConfig): readonly SlideVariant[] {
+  if (slide.kind !== 'social' && slide.kind !== 'slack') return [];
+  return slide.variants ?? SLIDE_VARIANTS[slide.kind];
+}

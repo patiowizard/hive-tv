@@ -130,3 +130,31 @@ test('a held Slack channel stays put and leaves the social platform on its loop 
     assert.equal(position.platform, 'instagram');
   }
 });
+
+
+test('automatic rotation skips unchecked sources, including the incoming fade and later loops', () => {
+  for (const platform of ['instagram', 'linkedin'] as const) {
+    for (const channel of ['announcements', 'socialEvents'] as const) {
+      const s = settings();
+      s.slides[1]!.variants = [platform];
+      s.slides[2]!.variants = [channel];
+      for (const elapsed of [0, 29_500, 59_500, 60_000, 119_500, 180_000, 86_400_000]) {
+        const position = playerPositionAt(s, 100_000 + elapsed)!;
+        assert.equal(position.platform, platform);
+        assert.equal(position.nextPlatform, platform);
+        assert.equal(position.channel, channel);
+        assert.equal(position.nextChannel, channel);
+      }
+    }
+  }
+});
+
+test('manual holds can show a source excluded from automatic rotation', () => {
+  const s = settings();
+  s.slides[2]!.variants = ['announcements'];
+  s.playback = { mode: 'hold', slideId: 'slack', platform: 'socialEvents', startedAt: 100_000 };
+  assert.equal(playerPositionAt(s, 190_000)!.channel, 'socialEvents');
+  s.playback = { mode: 'auto', slideId: 'slack', platform: null, startedAt: 190_000 };
+  assert.equal(playerPositionAt(s, 190_000)!.channel, 'announcements');
+  assert.equal(playerPositionAt(s, 250_000)!.channel, 'announcements');
+});

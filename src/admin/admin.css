@@ -103,3 +103,7 @@
 .social-activity li>div { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .social-activity time, .social-activity small { color: var(--steam); font-size: 14px; }
 @media(max-width:600px) { .social-dates { grid-template-columns: 1fr; } .social-editor { padding: 16px; } .social-rule { align-items: start; flex-direction: column; } }
+
+.admin-variants { display: grid; gap: 10px; margin: 16px 0 0; padding: 12px; border: 1px solid var(--steel); min-width: 0; }
+.admin-variants legend { padding: 0 4px; font-size: 14px; }
+.admin-variants .admin-muted { font-size: 14px; margin: 0; }
