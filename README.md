@@ -1,8 +1,10 @@
 # Purdue HIVE TV
 
-A four-slide, full-screen slideshow for the HIVE main-room TV. React + TypeScript + Vite, no other runtime dependencies.
+A three-slide, full-screen slideshow for the HIVE main-room TV. React + TypeScript + Vite, with Playwright for hourly LinkedIn inspection.
 
-The player and read-only Slack polling backend are implemented. Both Slack channels are configured and verified live: announcements and social-events. **Live announcements access was verified on 2026-10-21.** The running backend polls automatically. Instagram and LinkedIn update hourly: Instagram plays cached reels muted and looping, including the tested music-backed reel, and swipes through every carousel page at ten-second intervals; LinkedIn automatically keeps video posts still at the caption and slowly scrolls posts without video beside the QR. Instagram captions preserve their original paragraphs and scroll within the existing text area. Outlook remains a placeholder. See [social operation and dependencies](docs/social.md). Fonts and logo art are served locally. See [Slack setup](docs/slack.md) for app creation, permissions, private configuration and validation.
+**v1 branch: `v1/no-calendar`.** The calendar is excluded from playback and preview controls while Microsoft access and the Outlook connector are pending. Its component and date utilities remain available for later development; Slack still uses the shared date utilities.
+
+The player and read-only Slack polling backend are implemented. Both Slack channels are configured and verified live: announcements and social-events. **Live announcements access was verified on 2026-10-21.** The running backend polls automatically. Instagram and LinkedIn update hourly: Instagram plays cached reels muted and looping, including the tested music-backed reel, and swipes through every carousel page at ten-second intervals; LinkedIn automatically keeps video posts still at the caption and slowly scrolls posts without video beside the QR. Instagram captions preserve their original paragraphs and scroll within the existing text area. See [social operation and dependencies](docs/social.md). Fonts and logo art are served locally. See [Slack setup](docs/slack.md) for app creation, permissions, private configuration and validation.
 
 ## Run it
 
@@ -21,34 +23,33 @@ npm run typecheck
 
 ## Slides and timing
 
-Fixed order, looping: **logo → latest social post → this week's calendar → Slack (#announcements and #social-events side by side)**.
+Fixed order, looping: **logo → latest social post → Slack (#announcements and #social-events side by side)**.
 
-- Each slide owns a **120 s slot**, and the **1 s crossfade is the last second of that slot**, so the loop is exactly **8 minutes**.
+- Each slide owns a **120 s slot**, and the **1 s crossfade is the last second of that slot**, so the loop is exactly **6 minutes**.
 - Time is measured from timestamps, not counted in timer ticks, so a throttled or suspended browser lands on the right slide.
 - **Social alternates platform per loop**: Instagram on loop 1, LinkedIn on loop 2, and so on. The platform never changes while the social slide is visible.
-- **Calendar** shows the real Monday-to-Sunday week and highlights today, all computed in `America/Indiana/Indianapolis` regardless of the player machine's time zone. Today rolls over at local midnight without a reload. Event columns are blank until a calendar source exists.
 - **Slide 1** is the approved `public/hive-video-wall-4k.png`, shown whole and untouched, with no overlay and no honeycomb.
 - The stage is a fixed **3840×2160** canvas scaled uniformly and letterboxed in black for other aspect ratios.
-- `prefers-reduced-motion` turns the crossfade into a straight cut; the 8-minute loop is unchanged.
+- `prefers-reduced-motion` turns the crossfade into a straight cut; the 6-minute loop is unchanged.
 
 ## URL options
 
 | URL | Effect |
 |---|---|
 | `/` | Normal display. No controls, cursor hidden. |
-| `/?slide=logo\|social\|calendar\|slack` | Start on that slide and hold it. Works in any mode; unknown values are ignored. |
+| `/?slide=logo\|social\|slack` | Start on that slide and hold it. Works in any mode; unknown values (including the deferred calendar) are ignored. |
 | `/?preview=1` | Shows the preview control bar and enables the options below. |
 | `&duration=3..120` | Preview only. Seconds per slot, instead of 120. Anything outside 3–120 or not a plain number is ignored and the default stays. The fade stays 1 s. |
 | `&platform=instagram\|linkedin` | Preview only. Forces the social slide's platform. |
 
-Examples: `/?preview=1&duration=5` (full loop in 20 s), `/?preview=1&slide=social&platform=linkedin`.
+Examples: `/?preview=1&duration=5` (full loop in 15 s), `/?preview=1&slide=social&platform=linkedin`.
 
 ### Preview keys (only with `?preview=1`)
 
 | Key | Action |
 |---|---|
 | `←` `→` | previous / next slide |
-| `1` `2` `3` `4` | logo / social / calendar / slack |
+| `1` `2` `3` | logo / social / slack |
 | `Space` | pause / resume |
 | `P` | platform: auto → Instagram → LinkedIn |
 | `F` | fullscreen |
@@ -67,7 +68,7 @@ src/lib/slack-days.ts    Purdue-local message grouping and Today labels
 src/data/types.ts        the adapter contract: DisplayData and DisplayDataSource
 src/data/sample.ts       initial blank state
 src/data/api.ts          same-origin authenticated display fetch
-src/components/          Stage, the four slides, Decor (honeycomb + 77° slants), PreviewControls
+src/components/          Stage, three active slides, deferred CalendarSlide, Decor, PreviewControls
 src/hooks/               playback clock, data polling, reduced motion, stage scaling
 src/styles.css           all styling on the 3840×2160 stage, Purdue palette only
 server/                  Slack polling, emoji normalization, private config, sessions and tests
@@ -86,9 +87,9 @@ The connector handles workspace/bot verification, fixed channel IDs, optional so
 ## Current limits
 
 - Live announcements read and author names are verified. The user installed/invited the Slack app; the token stays in private backend configuration. Real post/edit/delete recovery and physical TV commissioning remain to test.
-- No Microsoft/social connectors, admin UI, per-device pairing, container deployment or DNS changes.
-- Post QR is a labeled placeholder until a real post provides matching QR artwork.
-- Calendar days show up to five events; actual source density still needs room-distance review.
+- Microsoft integration is deferred beyond v1; there is no calendar slot. No admin UI, per-device pairing, container deployment or DNS changes.
+- Social refresh requires the external Instagram credential, local hourly timer, QR/media tools and Chromium described in [social operation](docs/social.md). LinkedIn depends on its public Page/embed remaining accessible.
+- Real post QR codes are generated automatically with `qrencode`; physical TV scanning remains to verify.
 - Browser layout has been checked at 3840×2160 and 1600×1000, but the physical TV, Windows startup and overnight recovery remain commissioning work. See [verification](docs/verification.md).
 
 ## More documentation

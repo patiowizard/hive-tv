@@ -3,7 +3,8 @@
  * milliseconds since the loop started" number into what should be on screen.
  */
 
-export const SLIDE_IDS = ['logo', 'social', 'calendar', 'slack'] as const;
+// v1 excludes the calendar until Microsoft access and its connector are ready.
+export const SLIDE_IDS = ['logo', 'social', 'slack'] as const;
 export type SlideId = (typeof SLIDE_IDS)[number];
 
 export const PLATFORMS = ['instagram', 'linkedin'] as const;

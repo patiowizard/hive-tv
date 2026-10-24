@@ -1,6 +1,6 @@
 # HIVE TV architecture
 
-Updated 2026-10-21. The four-slide 4K player and a read-only Slack polling backend run locally. Live announcements read and author names are verified against the configured HIVE workspace; the backend is polling automatically. Outlook and social sources remain empty placeholders. No deployment has been performed.
+Updated 2026-10-23 for `v1/no-calendar`. The three-slide 4K player and read-only Slack polling backend run locally. Both Slack channels have verified read access; Instagram and LinkedIn refresh hourly. The calendar is excluded until Microsoft access and the connector are ready. No deployment has been performed.
 
 ## Runtime
 
@@ -30,9 +30,9 @@ Polling verifies bot/workspace identity before fetching history and revalidates 
 
 - Native stage **3840 × 2160**, uniformly scaled and letterboxed.
 - Supplied original video-wall image shown unchanged, without extra logo-slide overlays.
-- Logo, social, weekly calendar, Slack together: four 120-second slots, each including its final one-second fade, for an eight-minute loop.
+- Logo, social, Slack together: three 120-second slots, each including its final one-second fade, for a six-minute loop. Preview buttons and numeric shortcuts follow that same order.
 - Instagram and LinkedIn alternate on successive social visits. The hourly fetch supplies matching post metadata/media and QR atomically.
-- Calendar week/day calculations use `America/Indiana/Indianapolis`, Monday–Sunday.
+- The calendar component and data field remain dormant for future integration; they are not mounted by the v1 player. Shared date utilities remain in use for Purdue-local Slack date labels.
 - Instagram preserves full caption paragraphs and scrolls within the existing eight-line viewport. Slack uses full natural-height paragraphs at 57.6px body type, with 48px author names and 40.8px times on the 4K stage, per the user's request for a denser TV feed. Newest is at the bottom, older posts fade at the top. Messages taller than the column scroll slowly while Slack is visible; manual scrolling and reduced-motion preferences are respected. Gold day dividers use Purdue-local dates and Today, refreshed without a reload. Room-distance tuning remains open.
 
 ## Remaining sources

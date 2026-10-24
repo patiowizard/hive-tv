@@ -5,7 +5,7 @@ import type { Platform } from './lib/schedule.ts';
 export const displayConfig = {
   /** All "today" and "this week" maths use this zone, never the TV's own clock zone. */
   timeZone: 'America/Indiana/Indianapolis',
-  /** 120 s per slide including the outgoing 1 s crossfade = fixed 8 minute loop. */
+  /** 120 s per slide including the outgoing 1 s crossfade = fixed 6 minute v1 loop. */
   timing: DEFAULT_TIMING,
   /** How often the player asks its data source for a fresh snapshot. */
   dataRefreshMs: 10_000,

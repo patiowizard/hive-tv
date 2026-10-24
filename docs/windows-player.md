@@ -22,12 +22,12 @@ Normal full-screen browsing is sufficient for this draft. Edge kiosk mode is an 
 
 ## Commissioning checklist
 
-- Run all four slides and verify the normal two-minute timing and smooth fades through a complete eight-minute loop.
-- See both social platforms on successive loops; both sources take 16 minutes to appear under the proposed alternation.
-- Read calendar and channel labels from the room's normal seating distance.
-- Verify today's highlight in Purdue local time, including a laptop whose OS timezone differs.
+- Run all three v1 slides (logo, social, Slack) and verify the normal two-minute timing and smooth fades through a complete six-minute loop.
+- See both social platforms on successive loops; allow twelve minutes to review two complete loops.
+- Read captions and channel labels and scan both QR codes from the room's normal seating distance.
+- Verify Slack date/Today labels in Purdue local time, including a laptop whose OS timezone differs. Calendar is excluded from v1.
 - Test browser close/reopen, Windows restart/sign-in, HDMI unplug/replug, Wi-Fi outage/recovery, and TV power/input restoration.
 - When real sources are added, verify tokens never reach the browser and unavailable/stale states are clear.
 - Leave the player running overnight before treating it as unattended signage.
 
-Slack polling is implemented; live credentials and physical commissioning are still pending. Guaranteed offline/reboot recovery is not implemented. See [architecture](architecture.md) for the current session lifetime and deployment boundary.
+Slack and social are connected on the development machine; deployment, Windows startup and physical commissioning are still pending. Guaranteed offline/reboot recovery is not implemented. See [architecture](architecture.md) for the current session lifetime and deployment boundary.

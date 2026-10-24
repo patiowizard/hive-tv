@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarSlide } from './components/CalendarSlide.tsx';
 import { LogoSlide } from './components/LogoSlide.tsx';
 import { PreviewControls } from './components/PreviewControls.tsx';
 import { SlackSlide } from './components/SlackSlide.tsx';
@@ -42,7 +41,6 @@ export default function App() {
   const slides = {
     logo: <LogoSlide />,
     social: <SocialSlide data={data.social} platform={platform} active={position.slideIndex === SLIDE_IDS.indexOf('social')} />,
-    calendar: <CalendarSlide data={data.calendar} now={now} />,
     slack: <SlackSlide data={data.slack} active={position.slideIndex === SLIDE_IDS.indexOf('slack')} now={now} />,
   };
 

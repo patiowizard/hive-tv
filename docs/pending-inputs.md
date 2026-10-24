@@ -1,16 +1,16 @@
 # Pending inputs and connection checklist
 
-Updated 2026-10-21. Keep unresolved choices as placeholders in the local draft. No secret belongs in this file or in GitHub.
+Updated 2026-10-23. v1 excludes the calendar while Microsoft access and its connector are pending. No secret belongs in this file or in GitHub.
 
 ## Confirmed by the user
 
 - A dedicated Windows laptop opens a full-screen browser on the main-room TV.
 - Target output is 4K landscape; use the supplied video-wall artwork for the logo slide.
-- Four slide types: video-wall/logo, recent social post plus QR, weekly Outlook calendar, and the two Slack channels together.
+- v1 has three slide types: video-wall/logo, recent social post plus QR, and the two Slack channels together. Outlook calendar is deferred beyond v1.
 - Both Instagram and LinkedIn are social sources. Alternating platforms on successive social-slide visits remains the proposed scheduling behavior.
 - Two minutes per slide; fading between slides. One second is the proposed fade duration.
 - The supplied `purduehive-dev/hivecohort` reference was empty. The user then directed use of the existing HIVE brand; no frontend-reference access is outstanding.
-- First draft used blank integrations. User subsequently authorized implementing Slack polling; Microsoft remains a placeholder; social sources now refresh hourly.
+- First draft used blank integrations. Slack polling and hourly social refresh are now connected; Microsoft remains unimplemented and is excluded from the v1 display.
 - Both Slack channel IDs are supplied and live read access is verified.
 
 ## Collect when ready
@@ -20,7 +20,7 @@ Updated 2026-10-21. Keep unresolved choices as placeholders in the local draft. 
 | Domain | Hostname, DNS owner, and future access method | Localhost only. |
 | Display | Confirm HDMI output at 3840 × 2160, Windows/browser version, viewing distance | 16:9 4K design target; browser-preview validation before physical commissioning. |
 | Windows startup | Dedicated login/profile, launch behavior, power and update policy | Manual browser launch/full-screen for the draft. |
-| Microsoft calendar | Calendar name, owner address, mailbox/shared/resource/Group type, ID | Empty weekly calendar; no verified events. |
+| Microsoft calendar (after v1) | Calendar name, owner address, mailbox/shared/resource/Group type, ID | Excluded from display; no verified events or connector. |
 | Microsoft approval | IT owner, registration, approved hosting, permission/scoping decision | [IT email draft and setup](microsoft-outlook.md). |
 | Microsoft identifiers | Tenant ID, client ID, service-principal object ID, mailbox/group/calendar IDs | Backend-only connector configuration to implement later. |
 | Microsoft credential | Approved certificate/credential method, expiry, rotation owner | Secure transfer/storage later; no credential collected for skeleton. |
@@ -36,12 +36,10 @@ Updated 2026-10-21. Keep unresolved choices as placeholders in the local draft. 
 
 ## Later connection order
 
-1. Resolve calendar identity and send the reviewed IT request yourself.
-2. Install/invite the Slack app and fill the bot token privately; run the checker for announcements.
-3. Maintain the connected social credentials, public fetch and matching post/QR; see [social operation](social.md).
-4. Add remaining backend adapters. Slack backend and private file storage are implemented; frontend configuration remains non-secret.
-5. Validate each source independently, including edits/deletions, authorization failure, stale data, and matching post/QR.
-6. Review the concrete homelab deployment proposal and commission the actual 4K TV and Windows player.
+1. Maintain both connected Slack channels and the social credentials, public fetch and matching post/QR; see [social operation](social.md).
+2. Validate real edits/deletions, authorization failure, stale data, and physical QR scanning.
+3. Review the concrete hosting proposal and commission the actual 4K TV and Windows player for v1.
+4. After Microsoft approval, resolve calendar identity, implement and verify the connector, then restore the calendar slide in a later version.
 
 An integration is connected only after a real read test passes. Empty placeholders are not evidence that there are no events, posts, or channel messages.
 

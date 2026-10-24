@@ -1,5 +1,17 @@
 # Verification
 
+## v1 without calendar — 2026-10-23
+
+Branch `v1/no-calendar` excludes CalendarSlide from the mounted player, schedule, URL choices, buttons and keyboard help. Three two-minute slots make a six-minute loop; old `?slide=calendar` links fall back to playback instead of holding an empty slot. The dormant component/data contract and shared date utilities are retained for later Microsoft integration.
+
+- All **74 tests** and the production TypeScript/Vite build pass. Schedule regressions cover loop boundaries, platform alternation, stepping and suspended clocks; URL tests cover deferred calendar links.
+- T3 browser with three-second preview slots observed logo → social/Instagram → Slack → logo → social/LinkedIn. Exactly three layers and buttons exist, and no calendar section is mounted.
+- Live read-only Slack checker and authenticated display API report both channels `ok`; the running feed contains six announcements and one social-events post at check time. No message text or credentials are retained here.
+- Authenticated social data contains both real posts and SVG QR artwork. Instagram's cached video endpoint returns HTTP 206 with `video/mp4`. The hourly social timer is active and its latest service run succeeded.
+- Physical TV readability/QR scanning, Windows startup/restart, deployment and overnight operation remain unverified. Microsoft calendar is intentionally outside v1.
+
+Earlier records below describe the implementation at their dates, including the original four-slide prototype.
+
 ## Social-events configuration
 
 User supplied channel `C0CAWJHR7L4`. Added its ID to private configuration and restarted the backend. The first read-only checker kept announcements `ok` but returned social-events `not_in_channel`. The next automatic poll succeeded after membership was granted; protected status now reports both channels `ok`. No source messages were written or modified. This confirms live recovery from the membership error.
