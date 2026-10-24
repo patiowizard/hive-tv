@@ -30,15 +30,29 @@ body:not(.is-preview) { cursor: none; }
 h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 
-/* ---------- stage and crossfade ---------- */
+/* ---------- stage and slant wipe ---------- */
 
 .viewport { position: fixed; inset: 0; background: var(--black); overflow: hidden; }
 .stage { position: absolute; left: 50%; top: 50%; transform-origin: center; background: var(--black); overflow: hidden; }
 
-.layer { position: absolute; inset: 0; opacity: 0; z-index: 0; transition-property: opacity; transition-timing-function: linear; }
-.layer--current { opacity: 1; z-index: 1; }
-.layer--entering { opacity: 1; z-index: 2; }
-@media (prefers-reduced-motion: reduce) { .layer { transition: none !important; } }
+/* The incoming slide is revealed behind a slanted edge that sweeps left to right, led by a gold band.
+   Every pixel shows one slide or the other, never both, so text and honeycomb never ghost. */
+.stage { --wipe-lean: 499px; /* brand 77 degree slant over 2160px: 2160 / tan(77deg) */ --wipe-band: 140px; --wipe-start: calc(-1 * (var(--wipe-lean) + var(--wipe-band))); }
+.layer, .wipe-band { transition-property: none; transition-timing-function: cubic-bezier(.65, 0, .35, 1); }
+.layer {
+  position: absolute; inset: 0; opacity: 0; z-index: 0; background: var(--black);
+  clip-path: polygon(-100% 0, calc(var(--wipe-start) + var(--wipe-lean)) 0, var(--wipe-start) 100%, -100% 100%);
+}
+.layer--current, .layer--entering { opacity: 1; clip-path: polygon(-100% 0, calc(100% + var(--wipe-lean)) 0, 100% 100%, -100% 100%); }
+.layer--current { z-index: 1; }
+.layer--entering { z-index: 2; transition-property: clip-path; }
+.wipe-band {
+  position: absolute; inset: 0; z-index: 3; pointer-events: none; background: var(--gold);
+  clip-path: polygon(var(--wipe-lean) 0, calc(var(--wipe-lean) + var(--wipe-band)) 0, var(--wipe-band) 100%, 0 100%);
+  transform: translateX(var(--wipe-start));
+}
+.wipe-band--run { transform: translateX(100%); transition-property: transform; }
+@media (prefers-reduced-motion: reduce) { .layer, .wipe-band { transition: none !important; } .wipe-band { display: none; } }
 
 .slide { position: absolute; inset: 0; overflow: hidden; }
 

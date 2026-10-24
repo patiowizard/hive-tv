@@ -44,6 +44,8 @@ function DisplayContent({ settings, clockOffset }: { settings: PlayerSettings; c
           : <section className="slide slide--logo"><DisplayImage src={slide.imageUrl} alt={slide.title} /></section>}
       </div>;
     })}
+    <div className={`wipe-band${position.fadeProgress !== null ? ' wipe-band--run' : ''}`}
+      style={{ transitionDuration: `${position.fadeMs}ms` }} aria-hidden />
   </Stage>;
 }
 

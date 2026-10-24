@@ -11,9 +11,9 @@ export const PLATFORMS = ['instagram', 'linkedin'] as const;
 export type Platform = (typeof PLATFORMS)[number];
 
 export interface Timing {
-  /** Length of one slide's slot, including its outgoing crossfade. */
+  /** Length of one slide's slot, including its outgoing transition. */
   slotMs: number;
-  /** Crossfade length; it runs at the very end of each slot. */
+  /** Transition (slant wipe) length; it runs at the very end of each slot. */
   fadeMs: number;
 }
 
@@ -32,7 +32,7 @@ export interface Position {
   nextId: SlideId;
   /** Milliseconds into the current slot. */
   slotElapsedMs: number;
-  /** null while the slide is simply showing; otherwise 0..1 progress of the crossfade into the next slide. */
+  /** null while the slide is simply showing; otherwise 0..1 progress of the transition into the next slide. */
   fadeProgress: number | null;
 }
 

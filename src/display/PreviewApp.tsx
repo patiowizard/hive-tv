@@ -63,6 +63,8 @@ export default function PreviewApp() {
             </div>
           );
         })}
+        <div className={`wipe-band${position.fadeProgress !== null ? ' wipe-band--run' : ''}`}
+          style={{ transitionDuration: `${timing.fadeMs}ms` }} aria-hidden />
       </Stage>
       {params.preview && (
         <PreviewControls
