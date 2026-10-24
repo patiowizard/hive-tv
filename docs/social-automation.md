@@ -1,6 +1,6 @@
 # Instagram comment automations
 
-Deployed from `feature/social-automation` at `f5dd3f5`, 2026-10-24. Delivery remains globally paused with the server send gate false; Meta setup and live delivery have not been enabled. `/admin/av` and `/admin/social` share the existing admin login; `/admin` defaults to AV. Switching sections preserves unsaved AV and Social drafts. TV availability does not gate Social login or administration.
+Deployed from `feature/social-automation` at `74455ab`, 2026-10-24. Delivery remains globally paused with the server send gate false; The app secret, generated verify token and both account identifiers are configured privately. Meta callback/account subscriptions and production access remain pending; live delivery has not been enabled. `/admin/av` and `/admin/social` share the existing admin login; `/admin` defaults to AV. Switching sections preserves unsaved AV and Social drafts. TV availability does not gate Social login or administration.
 
 ## Existing app audit
 
