@@ -81,10 +81,12 @@ export function parseConfig(env: NodeJS.ProcessEnv, configPath = '(environment)'
   };
   const accountId = env.HIVE_INSTAGRAM_ACCOUNT_ID?.trim() || '';
   if (accountId && !/^\d{1,40}$/.test(accountId)) throw new Error('Invalid HIVE_INSTAGRAM_ACCOUNT_ID');
+  const webhookAccountId = env.HIVE_INSTAGRAM_WEBHOOK_ACCOUNT_ID?.trim() || accountId;
+  if (webhookAccountId && !/^\d{1,40}$/.test(webhookAccountId)) throw new Error('Invalid HIVE_INSTAGRAM_WEBHOOK_ACCOUNT_ID');
   const version = env.HIVE_META_API_VERSION || 'v26.0';
   if (!/^v\d+\.0$/.test(version)) throw new Error('Invalid HIVE_META_API_VERSION');
   if (env.HIVE_SOCIAL_SEND_ENABLED && !['true','false'].includes(env.HIVE_SOCIAL_SEND_ENABLED)) throw new Error('Invalid HIVE_SOCIAL_SEND_ENABLED');
-  const social: SocialConfig = { accountId, version, appSecret: env.HIVE_META_APP_SECRET?.trim() || '', verifyToken: env.HIVE_META_VERIFY_TOKEN?.trim() || '', sendsAllowed: env.HIVE_SOCIAL_SEND_ENABLED === 'true' };
+  const social: SocialConfig = { accountId, webhookAccountId, version, appSecret: env.HIVE_META_APP_SECRET?.trim() || '', verifyToken: env.HIVE_META_VERIFY_TOKEN?.trim() || '', sendsAllowed: env.HIVE_SOCIAL_SEND_ENABLED === 'true' };
   return { social, host, port, publicOrigin, displayKey, adminKey, publicDisplay, stateDir, requireAuth, slack, missingSlackFields, configPath };
 }
 

@@ -162,7 +162,7 @@ export function createDisplayServer(config: ServerConfig, feed: Feed | null, dis
         if (!validSignature(raw, typeof req.headers['x-hub-signature-256'] === 'string' ? req.headers['x-hub-signature-256'] : undefined, settings.appSecret)) return json(res, 403, { error: 'invalid_signature' });
         let payload: unknown;
         try { payload = JSON.parse(raw.toString('utf8')); } catch { throw new ApiError(400, 'invalid_json'); }
-        socialStore.ingest(parseEvents(payload, settings.accountId, now()));
+        socialStore.ingest(parseEvents(payload, settings.webhookAccountId || settings.accountId, now()));
         return json(res, 200, { ok: true });
       }
       if (path.startsWith('/api/')) {

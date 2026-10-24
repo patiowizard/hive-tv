@@ -167,3 +167,15 @@ test('connection reports verified comment access and missing subscription withou
     assert.ok(seen.every(url=>!url.includes('synthetic-private-token')));
   }finally{await f.close();}
 });
+
+test('connection verifies a distinct webhook user_id against the same token profile',async()=>{
+  const f=await fixture();try {
+    f.client.config.webhookAccountId='17841427007360632';
+    f.client.call=async(path)=>path.startsWith('me?') ? {id:ACCOUNT,user_id:'17841427007360632',username:'hive.purdue'} : {data:[]};
+    assert.equal((await f.client.connection(null)).verifiedAccount,true);
+    f.client.config.webhookAccountId='999';
+    assert.equal((await f.client.connection(null)).verifiedAccount,false);
+    assert.equal(parseEvents(payload('17841427007360632'),'17841427007360632',NOW)[0]?.accountId,'17841427007360632');
+    assert.throws(()=>parseEvents(payload('999'),'17841427007360632',NOW),/foreign_account/);
+  }finally{await f.close();}
+});

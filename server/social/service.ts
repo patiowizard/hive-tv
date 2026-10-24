@@ -42,8 +42,8 @@ export class SocialService {
       if (now-this.lastPruneAt > 3600_000) { s.prune(); this.lastPruneAt=now; }
       // Draft-only installations never query comment data or make send calls.
       if (!this.client.config.sendsAllowed || s.snapshot().paused || !this.client.config.accountId || !this.client.config.appSecret || !this.client.config.verifyToken) return;
-      const me = await this.client.call('me?fields=id,username');
-      if (me.id !== this.client.config.accountId) return;
+      const me = await this.client.call('me?fields=id,user_id,username');
+      if (me.id !== this.client.config.accountId || (this.client.config.webhookAccountId && ![me.id,me.user_id].includes(this.client.config.webhookAccountId))) return;
       for (const row of db.prepare("SELECT * FROM inbox WHERE status='pending' AND next_at<=? ORDER BY received LIMIT 10").all(now) as any[]) {
         if (this.stopped || s.snapshot().paused) break;
         const original: CommentEvent = JSON.parse(row.body);

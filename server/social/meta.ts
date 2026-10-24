@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { SocialConnection } from '../../src/data/automation.ts';
 
-export interface SocialConfig { accountId: string; appSecret: string; verifyToken: string; sendsAllowed: boolean; version: string; }
+export interface SocialConfig { accountId: string; webhookAccountId?: string; appSecret: string; verifyToken: string; sendsAllowed: boolean; version: string; }
 export class MetaError extends Error {
   status: number; code: number;
   constructor(status: number, code = 0) { super('instagram_request_failed'); this.status = status; this.code = code; }
@@ -27,8 +27,8 @@ export class InstagramClient {
     const result: SocialConnection = { accountId: this.config.accountId, username: '', token: false, webhookConfigured: !!(this.config.appSecret && this.config.verifyToken && this.config.accountId), sendsAllowed: this.config.sendsAllowed,
       verifiedAccount: false, commentAccess: 'unverified', subscription: 'unknown', callbackUrl: origin ? `${origin}/api/webhooks/instagram` : null, issue: '' };
     try {
-      const me = await this.call('me?fields=id,username',undefined,5000); result.token = true; result.username = String(me.username || '');
-      result.verifiedAccount = me.id === this.config.accountId;
+      const me = await this.call('me?fields=id,user_id,username',undefined,5000); result.token = true; result.username = String(me.username || '');
+      result.verifiedAccount = me.id === this.config.accountId && (!this.config.webhookAccountId || [me.id,me.user_id].includes(this.config.webhookAccountId));
       if (!result.verifiedAccount) result.issue = 'Configure the connected HIVE account ID before enabling delivery.';
       try {
         const media = await this.call('me/media?fields=id&limit=1',undefined,5000);
