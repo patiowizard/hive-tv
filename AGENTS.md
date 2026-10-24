@@ -1,0 +1,15 @@
+# HIVE TV application
+
+Read the parent HIVE workspace's `AGENTS.md` and `brand/BRAND.md` for brand work. This independent app owns its server, frontend, production package and portable integration guides. Generated media and credentials remain outside git.
+
+The display laptop opens `/display` in a persistent browser and sends its picture to the room TV over HDMI. A separate admin laptop opens `/admin`. Both use the same remote server; changing settings on the admin laptop changes what the display laptop receives. The TV is not the server, and the administrator does not need to be connected to its HDMI cable.
+
+`HIVE_PUBLIC_DISPLAY=true` is explicitly user-authorized: anyone who can open the display can see its configured Slack content and public social posts. `/admin` and write APIs require a separate `HIVE_ADMIN_ACCESS_KEY`, distinct from the display key and all source credentials. Never place keys in URLs, frontend variables, templates, screenshots or logs.
+
+Player settings, per-slide durations, uploaded image metadata/files, cached social data/media and protected credentials live beneath `HIVE_TV_STATE_DIR` (default `${XDG_STATE_HOME}/hive-tv`). Keep the state writable by the nonroot runtime user and preserve it across image/container replacements. Slack messages remain in-memory only. Runtime source polling belongs to the deployed server/container; a laptop timer is not production infrastructure.
+
+`HIVE_PUBLIC_ORIGIN` owns the public HTTPS origin. Domain migration changes this deployment value, DNS and the reverse proxy; do not hardcode production hostnames in application code. The Unraid template contains a proposed starting hostname, not application behavior. Keep API responses and administration out of shared caches.
+
+For later integration into HIVE's full website, reserve `/display`, `/admin`, `/api/*` and the generated assets. Vite currently emits root-relative `/assets/*` references: forwarding only `/display` to the app will break loading. Route its assets as well or implement and verify an explicit Vite base path before mounting beneath a website prefix.
+
+See `docs/deployment.md` and `deploy/my-HIVE-TV.xml` for packaging and proposed host configuration. Infrastructure changes follow `/home/patio/Projects/t0mmy/AGENTS.md`, including exact route/port/storage approval, backups, editable Unraid templates and verification. Never publish, alter DNS or mutate the remote server merely because packaging exists.

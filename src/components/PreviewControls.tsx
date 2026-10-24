@@ -16,7 +16,7 @@ interface Props {
 
 const SHORTCUTS: ReadonlyArray<readonly [string, string]> = [
   ['← →', 'previous / next slide'],
-  ['1 2 3 4', 'logo / social / calendar / slack'],
+  [SLIDE_IDS.map((_, index) => index + 1).join(' '), SLIDE_IDS.join(' / ')],
   ['Space', 'pause or resume'],
   ['P', 'platform: auto → Instagram → LinkedIn'],
   ['F', 'fullscreen'],
@@ -88,7 +88,7 @@ export function PreviewControls({ playback, timing, params, platform, platformOv
             ))}
           </dl>
           <p>
-            URL options: <code>?slide=logo|social|calendar|slack</code> <code>&amp;duration=3..120</code> <code>&amp;platform=instagram|linkedin</code>
+            URL options: <code>?slide={SLIDE_IDS.join('|')}</code> <code>&amp;duration=3..120</code> <code>&amp;platform=instagram|linkedin</code>
           </p>
           {params.warnings.map((warning) => (
             <p key={warning} className="preview__warning">

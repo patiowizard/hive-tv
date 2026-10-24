@@ -1,38 +1,37 @@
-# Architecture and integration handoff
+# HIVE TV architecture
 
-This first draft is a local, static React/TypeScript slideshow. It contains no Outlook, Slack, Instagram, or LinkedIn connection, authentication service, persistent database, or secret handling. Empty panels are deliberate; they do not imply the upstream source is empty or connected. Do not enter service tokens into browser code or Vite environment variables.
+The display laptop opens `/display`, sending one browser picture through HDMI to the TVs. Another laptop opens authenticated `/admin`. The server stores the common schedule and control state; both browsers read it. Neither laptop needs to host the app. The calendar remains outside v1.
 
-## Display contract
+## Runtime and ownership
 
-- Native stage: **3840 × 2160**, landscape 16:9. Scale the entire stage uniformly to the viewport; letterbox other aspect ratios. The TV's physical pixel output still depends on Windows resolution/scaling, the browser, HDMI hardware, and the screen.
-- Slide 1 uses the supplied original 3840 × 2160 extended video-wall image unchanged, without additional content overlays in normal playback.
-- Four slots: logo, social, weekly calendar, and the two Slack channels together. Default slot duration is 120 seconds, with a one-second crossfade included in each slot, giving an eight-minute loop.
-- Instagram and LinkedIn alternate on successive visits to the social slot. Each eventual post must supply a matching permalink and actual QR together. An empty QR frame is not a scannable code.
-- All calendar calculations and day/week labels use `America/Indiana/Indianapolis`, regardless of Windows or server timezone. Week is Monday–Sunday.
-- Preview/manual controls are for review; default display playback remains automatic.
+The production container serves compiled React assets and the Node API on port 4174. `scripts/production.mjs` supervises that API and a non-overlapping initial/hourly social refresh. Slack polling runs in the API about once per minute; the display reads its snapshot every ten seconds. `src/display/` owns TV presentation, `src/admin/` owns the panel and `src/data/settings.ts` defines their shared contract.
 
-## Adding real sources later
+`/api/player` returns durable settings plus server time. Browsers poll every two seconds and correct their clock using response timing. Playback is computed from a timestamp, variable durations and an ordered enabled playlist. Manual show holds a chosen slide/platform; resume starts at that slide and continues. Settings changes restart automatic rotation. A reload/restart retains the common anchor. Schedule polls do not restart videos, captions or carousels when the revision is unchanged.
 
-Add a server on the homelab that collects source data and returns only display-safe fields to the browser. Use a backend for OAuth, tokens, refresh/reconnect logic, channel/calendar restrictions, and media caching. Future connections should preserve separate status for `not configured`, `syncing`, `ready`, `stale`, and `unavailable`; a failed sync is different from an empty successful response.
+## Visibility and roles
 
-The frontend needs only:
+This installation explicitly uses public display mode. Anyone reaching `/display` or the display APIs can see the configured Slack content and display media. The default configuration retains the earlier protected-display option; production enables public visibility with `HIVE_PUBLIC_DISPLAY=true` at the user's request.
 
-- Social: platform, public account label, post ID, timestamp, exact caption excerpt, cached image/thumbnail, public permalink, and generated QR asset. Apply media/QR changes atomically between social visits.
-- Calendar: target calendar label, week range, and events with ID, display-safe title/location, start/end/all-day fields, and sync time. Expand recurring instances through Graph; exclude private events and unneeded bodies/attendees/join links.
-- Slack: allowlisted channel ID/name, bounded top-level messages with IDs, author display names, safe message text, timestamps, and connection state. Handle edits/deletions and deduplicate retries.
+Administration always requires its own `HIVE_ADMIN_ACCESS_KEY` and realm-specific signed HttpOnly cookie. A display session cannot authorize writes. Admin sessions last thirty days, have SameSite Strict, use Secure with a configured HTTPS origin, and are invalidated by key rotation. All mutations enforce same-origin requests, bounded bodies and separate login rate limiting. Credentials never enter frontend variables or responses.
 
-Use [Microsoft setup](microsoft-outlook.md) and [Slack setup](slack.md) to arrange read access. For social, configure owned-account Meta and LinkedIn access only when ready; the skeleton does not scrape public profiles. Track outstanding choices in [pending inputs](pending-inputs.md).
+The HTTP shell/static files are public. Static serving is limited to compiled dist files. JSON uses no-store; media is private-cacheable and uploaded artwork no-store, keeping private-mode responses outside shared CDN caches. Host validation uses the configured public origin and local development ports. [API details](admin-api.md).
 
-Generate real post QRs with the HIVE workspace's `tools/make_qr.py`; it produces a single-path SVG. Port/package that exact generator for the backend, include a white quiet-zone mat, and decode-test final TV screenshots against the displayed permalink. Never substitute random squares or a decorative imitation QR.
+## Persistence and images
 
-## Hosting after the local review
+`HIVE_TV_STATE_DIR` holds `player.json`, `uploads/`, social cache/media and protected source credentials. Settings and images are written through atomic rename; settings revisions reject competing saves. The store serializes writes and supports one process. Invalid stored state fails without overwriting it with defaults. Back up settings and referenced uploads together. Removed/replaced images are retained until deliberate maintenance so active clients are not broken.
 
-The existing homelab is documented as Unraid with a Cloudflare Tunnel and Nginx Proxy Manager. A future backend/frontend image must be registered through an editable Unraid XML template. No server, DNS, tunnel, account, or storage change is part of this draft.
+Uploads accept bounded PNG/JPEG/still WebP rasters, inspect dimensions and reject arbitrary paths/SVG. Images are shown whole on black. Each slide's duration includes the final one-second fade. The native stage is3840×2160. Admin code is loaded separately; the ordinary display has no controls. Legacy local preview is separate from the remotely controlled schedule.
 
-Recommended route, once the domain is provided and approved: TV browser → HTTPS hostname → existing Cloudflare Tunnel → approved host port → app container. Verify the actual live infrastructure before assigning paths/ports. Keep credentials in protected backend files outside git. A future private display must enforce device authentication for API and media requests; this static draft has no access control and is intended for localhost only.
+## Sources
 
-Before putting real Slack/calendar data on an internet-accessible hostname, implement read-only device pairing, separate admin authentication, no shared caching of private responses, expiry/removal of cached private content, scoped source access, and backup/restore. A public domain must not make private channel content publicly readable. These are future implementation requirements, not features claimed by this skeleton.
+Slack verifies a fixed bot/workspace and channel allowlist before reading top-level text. Successful reads replace snapshots; permanent permission failures purge them and temporary outages retain them for at most fifteen minutes. Browser authorization loss clears content; extended network failure also clears stale source data. No Slack messages are persisted. [Slack contract](slack.md).
 
-## Provenance
+Instagram/LinkedIn refresh hourly in the deployed container with protected source credentials, cached media and matching QR artwork. Instagram carousels/captions and LinkedIn non-video scrolling use the configured slide budget. Failures retain complete prior content according to source rules. [Social operation](social.md).
 
-HIVE owns the brand reference in the parent workspace. The original artwork and font files were copied without modifying their sources. Font license files are included beside the fonts. `purduehive-dev/hivecohort` was cloned read-only on 2026-10-20 and contained no commits/files. The user then directed: “honestly, fuck it, make it in the exsting brand”. The draft therefore follows the existing HIVE brand rather than claiming a match to an unavailable frontend.
+## Deployment and migration
+
+The approved route is DNS-only `hive.andresmakes.net` → existing NginxProxyManager HTTPS → HIVE-TV on LAN port 4174. The nonroot container and editable Unraid template mount `/mnt/user/appdata/hive-tv` at `/state/hive-tv`. No new router forwarding is needed. Live rollout evidence and remaining DNS-IP maintenance are recorded in [deployment](deployment.md).
+
+`HIVE_PUBLIC_ORIGIN` owns the hostname. Preserve state while changing it, DNS and the proxy/certificate. On HIVE's future website, route `/display`, `/admin`, `/api/*` and the app's asset paths together, or implement/test a coordinated base-path change. Host-specific admin cookies require a new sign-in. See [app agent instructions](../AGENTS.md) and [operator guide](admin.md).
+
+The parent creative workspace owns HIVE brand rules and original artwork. This independent GitHub checkout owns application code, deployment and its portable guides. Physical-TV startup, HDMI, viewing distance and overnight recovery need commissioning; browser QA does not establish them.

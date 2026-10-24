@@ -3,16 +3,21 @@
  * milliseconds since the loop started" number into what should be on screen.
  */
 
-export const SLIDE_IDS = ['logo', 'social', 'calendar', 'slack'] as const;
+// v1 excludes the calendar until Microsoft access and its connector are ready.
+export const SLIDE_IDS = ['logo', 'social', 'slack'] as const;
 export type SlideId = (typeof SLIDE_IDS)[number];
 
 export const PLATFORMS = ['instagram', 'linkedin'] as const;
 export type Platform = (typeof PLATFORMS)[number];
 
+/** The Slack slide shows one channel per pass, alternating like the social platforms. */
+export const SLACK_CHANNELS = ['announcements', 'socialEvents'] as const;
+export type SlackChannel = (typeof SLACK_CHANNELS)[number];
+
 export interface Timing {
-  /** Length of one slide's slot, including its outgoing crossfade. */
+  /** Length of one slide's slot, including its outgoing transition. */
   slotMs: number;
-  /** Crossfade length; it runs at the very end of each slot. */
+  /** Transition (slant wipe) length; it runs at the very end of each slot. */
   fadeMs: number;
 }
 
@@ -31,7 +36,7 @@ export interface Position {
   nextId: SlideId;
   /** Milliseconds into the current slot. */
   slotElapsedMs: number;
-  /** null while the slide is simply showing; otherwise 0..1 progress of the crossfade into the next slide. */
+  /** null while the slide is simply showing; otherwise 0..1 progress of the transition into the next slide. */
   fadeProgress: number | null;
 }
 
@@ -80,6 +85,11 @@ export function jumpToSlide(elapsedMs: number, slide: SlideId, timing: Timing = 
 /** Instagram on the first loop, LinkedIn on the second, and so on. */
 export function platformForLoop(loop: number): Platform {
   return PLATFORMS[Math.abs(Math.trunc(loop)) % PLATFORMS.length]!;
+}
+
+/** #announcements on the first loop, #social-events on the second, and so on. */
+export function slackChannelForLoop(loop: number): SlackChannel {
+  return SLACK_CHANNELS[Math.abs(Math.trunc(loop)) % SLACK_CHANNELS.length]!;
 }
 
 export function otherPlatform(platform: Platform): Platform {

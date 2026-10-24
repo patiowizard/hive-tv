@@ -10,6 +10,13 @@ import type { Platform } from '../lib/schedule.ts';
 /** not-configured: no source wired up yet. ok: last sync succeeded (the list may still be empty). unavailable: sync has failed for too long to trust old content. */
 export type SourceStatus = 'not-configured' | 'ok' | 'unavailable';
 
+export interface SocialMediaItem {
+  id: string;
+  mediaUrl: string;
+  mediaType: 'image' | 'video';
+  mediaAlt: string;
+}
+
 export interface SocialPost {
   platform: Platform;
   id: string;
@@ -17,9 +24,20 @@ export interface SocialPost {
   permalink: string;
   /** ISO 8601 instant. */
   publishedAt: string;
-  /** Verbatim caption, already trimmed to display length by the server. */
+  /** Full verbatim caption, including the source's line breaks and blank lines. */
   caption: string;
   mediaUrl: string;
+  /** video plays muted and looping; image is a still. */
+  mediaType?: 'image' | 'video';
+  /** Carousel children in the source's original order. */
+  mediaItems?: SocialMediaItem[];
+  /** Platform embed (iframe) URL, used for LinkedIn, which has no media API. */
+  embedUrl?: string;
+  /** Full LinkedIn card height measured by the hourly fetch at 520px wide. */
+  embedHeight?: number;
+  /** Non-video posts scroll. Video posts keep the caption at the top. */
+  embedMediaType?: 'video' | 'image' | 'none' | 'unknown';
+  embedVideoTop?: number;
   mediaAlt: string;
   /** Server-generated QR image for `permalink` (black on a white quiet zone). Never generated in the browser. */
   qrImageUrl: string;
@@ -30,14 +48,26 @@ export interface SlackMessage {
   authorName: string;
   /** ISO 8601 instant. */
   postedAt: string;
-  /** Plain text after the server has resolved mentions. Rendered as text, never as HTML. */
+  /** Full plain text, with resolved mentions and standard Unicode emoji. Never HTML. */
   text: string;
+}
+
+export interface SlackChannelState {
+  status: SourceStatus;
+  lastSyncedAt: string | null;
+  /** Sanitized state code; never an upstream response or credential. */
+  error?: string | null;
 }
 
 export interface DisplayData {
   social: { status: SourceStatus; latest: Record<Platform, SocialPost | null> };
   calendar: { status: SourceStatus; events: CalendarEvent[] };
-  slack: { status: SourceStatus; announcements: SlackMessage[]; socialEvents: SlackMessage[] };
+  slack: {
+    status: SourceStatus;
+    announcements: SlackMessage[];
+    socialEvents: SlackMessage[];
+    channelStates?: { announcements: SlackChannelState; socialEvents: SlackChannelState };
+  };
 }
 
 export interface DisplayDataSource {

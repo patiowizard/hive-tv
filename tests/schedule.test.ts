@@ -11,13 +11,13 @@ import {
 
 const SLOT = 120_000;
 
-test('four 120 s slots make a fixed 8 minute loop', () => {
-  assert.equal(cycleMs(), 480_000);
+test('three 120 s slots make a fixed 6 minute v1 loop', () => {
+  assert.equal(cycleMs(), 360_000);
 });
 
-test('slides run logo, social, calendar, slack and then repeat', () => {
-  const ids = [0, 1, 2, 3, 4].map((n) => positionAt(n * SLOT).slideId);
-  assert.deepEqual(ids, ['logo', 'social', 'calendar', 'slack', 'logo']);
+test('v1 runs logo, social, slack and then repeats without a calendar slot', () => {
+  const ids = [0, 1, 2, 3].map((n) => positionAt(n * SLOT).slideId);
+  assert.deepEqual(ids, ['logo', 'social', 'slack', 'logo']);
 });
 
 test('the one second crossfade sits at the end of each slot, inside the 120 s', () => {
@@ -34,11 +34,11 @@ test('the one second crossfade sits at the end of each slot, inside the 120 s', 
 });
 
 test('the last slide fades into the first and a new loop begins', () => {
-  const fading = positionAt(479_500);
+  const fading = positionAt(359_500);
   assert.equal(fading.slideId, 'slack');
   assert.equal(fading.nextId, 'logo');
   assert.equal(fading.loop, 0);
-  const next = positionAt(480_000);
+  const next = positionAt(360_000);
   assert.equal(next.slideId, 'logo');
   assert.equal(next.loop, 1);
 });
@@ -56,10 +56,10 @@ test('bad elapsed values fall back to the start; bad timing throws', () => {
 });
 
 test('a long suspended gap lands on the right slot of the right loop', () => {
-  const twelveHours = 12 * 60 * 60 * 1000 + 3 * SLOT + 5000;
+  const twelveHours = 12 * 60 * 60 * 1000 + 2 * SLOT + 5000;
   const p = positionAt(twelveHours);
   assert.equal(p.slideId, 'slack');
-  assert.equal(p.loop, 12 * 60 * 60 * 1000 / 480_000);
+  assert.equal(p.loop, 12 * 60 * 60 * 1000 / 360_000);
 });
 
 test('latest social platform alternates on successive loops, Instagram first', () => {
@@ -67,7 +67,7 @@ test('latest social platform alternates on successive loops, Instagram first', (
   // The social slide is slot 1 of every loop, so the platform is fixed for the whole visit.
   const during = [SLOT, SLOT + 60_000, 2 * SLOT - 1].map((t) => platformForLoop(positionAt(t).loop));
   assert.deepEqual(during, ['instagram', 'instagram', 'instagram']);
-  assert.equal(platformForLoop(positionAt(480_000 + SLOT).loop), 'linkedin');
+  assert.equal(platformForLoop(positionAt(360_000 + SLOT).loop), 'linkedin');
 });
 
 test('preview stepping moves by whole slots and never before the first slide', () => {
@@ -75,13 +75,13 @@ test('preview stepping moves by whole slots and never before the first slide', (
   assert.equal(stepSlide(150_000, -1), 0);
   assert.equal(stepSlide(10, -1), 0);
   assert.equal(stepSlide(0, -1), 0);
-  assert.equal(stepSlide(480_000, -1), 3 * SLOT);
+  assert.equal(stepSlide(360_000, -1), 2 * SLOT);
 });
 
 test('jumping to a slide stays in the current loop', () => {
-  assert.equal(jumpToSlide(0, 'calendar'), 2 * SLOT);
-  assert.equal(jumpToSlide(500_000, 'logo'), 480_000);
-  assert.equal(jumpToSlide(500_000, 'slack'), 480_000 + 3 * SLOT);
+  assert.equal(jumpToSlide(0, 'slack'), 2 * SLOT);
+  assert.equal(jumpToSlide(500_000, 'logo'), 360_000);
+  assert.equal(jumpToSlide(500_000, 'slack'), 360_000 + 2 * SLOT);
   assert.equal(positionAt(jumpToSlide(0, 'social', { slotMs: 5000, fadeMs: 1000 }), { slotMs: 5000, fadeMs: 1000 }).slideId, 'social');
 });
 

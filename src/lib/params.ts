@@ -7,7 +7,7 @@ export const MAX_PREVIEW_SECONDS = 120;
 export interface DisplayParams {
   /** ?preview=1 shows the control bar and enables the other preview-only options. */
   preview: boolean;
-  /** ?slide=logo|social|calendar|slack starts on that slide and holds it. Works in any mode. */
+  /** ?slide=logo|social|slack starts on that slide and holds it. Works in any mode. */
   slide: SlideId | null;
   /** ?duration=3..120 shortens each slot. Preview only. */
   durationSeconds: number | null;

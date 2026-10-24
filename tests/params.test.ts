@@ -16,12 +16,20 @@ test('preview mode is only enabled by preview=1', () => {
 });
 
 test('slide selects a known slide, case-insensitively, in any mode', () => {
-  assert.equal(parseParams('?slide=calendar').slide, 'calendar');
+  assert.equal(parseParams('?slide=social').slide, 'social');
   assert.equal(parseParams('?preview=1&slide=SLACK').slide, 'slack');
   assert.equal(parseParams('?slide=nope').slide, null);
   assert.equal(parseParams('?slide=2').slide, null);
   assert.deepEqual(parseParams('?slide=nope').warnings, []);
   assert.equal(parseParams('?preview=1&slide=nope').warnings.length, 1);
+});
+
+test('old calendar links fall back to normal playback instead of holding an empty slot', () => {
+  assert.equal(parseParams('?slide=calendar').slide, null);
+  assert.deepEqual(parseParams('?slide=calendar').warnings, []);
+  const preview = parseParams('?preview=1&slide=calendar');
+  assert.equal(preview.slide, null);
+  assert.deepEqual(preview.warnings, ['slide "calendar" ignored; use logo, social, slack']);
 });
 
 test('duration is honoured only in preview and only from 3 to 120 seconds', () => {

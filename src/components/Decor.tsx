@@ -14,15 +14,15 @@ const STROKE = RADIUS * 0.055;
 /** Run of a 77 degree line per unit of height. */
 export const SLANT = 1 / Math.tan((77 * Math.PI) / 180);
 
-type CellStyle = 'outline' | 'dim' | 'gold' | 'aged';
+type CellStyle = 'outline' | 'gold';
 type Cell = readonly [col: number, row: number, style: CellStyle];
 
 /** Lattice coordinates; odd rows sit half a cell to the right, as in a true honeycomb. */
 const CLUSTER: readonly Cell[] = [
   [0, 0, 'gold'],
   [-1, 0, 'outline'],
-  [-1, 1, 'aged'],
-  [-2, 1, 'dim'],
+  [-1, 1, 'gold'],
+  [-2, 1, 'outline'],
   [0, 1, 'outline'],
 ];
 
@@ -38,7 +38,8 @@ function hexPoints(cx: number, cy: number): string {
 function Cluster() {
   return (
     <g strokeWidth={STROKE} strokeLinejoin="miter">
-      {CLUSTER.map(([col, row, style]) => {
+      {/* Fills draw last so their black seams cut cleanly through shared outline edges. */}
+      {[...CLUSTER].sort((a, b) => Number(a[2] === 'gold') - Number(b[2] === 'gold')).map(([col, row, style]) => {
         const cx = CLUSTER_ORIGIN.x + col * CELL_WIDTH + (row & 1 ? CELL_WIDTH / 2 : 0);
         const cy = CLUSTER_ORIGIN.y + row * ROW_STEP;
         return <polygon key={`${col},${row}`} className={`hex hex--${style}`} points={hexPoints(cx, cy)} />;
