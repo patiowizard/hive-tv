@@ -37,6 +37,7 @@ COPY --from=build /app/dist ./dist
 COPY server ./server
 COPY scripts ./scripts
 COPY src/data ./src/data
+COPY src/lib/schedule.ts ./src/lib/schedule.ts
 USER 99:100
 EXPOSE 4174
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
