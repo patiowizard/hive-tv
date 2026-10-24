@@ -66,20 +66,46 @@ export function SocialSlide({ data, platform, active }: { data: DisplayData['soc
   const account = displayConfig.accounts[platform];
   const post: SocialPost | null = data.status === 'ok' ? data.latest[platform] : null;
 
-  // LinkedIn has no media API, so its slide centers the platform's own embed beside the QR.
-  const embed = !!post?.embedUrl;
+  // LinkedIn has no media API, so its slide is built around the platform's own embed:
+  // the card already carries the name, date and caption, leaving only the QR beside it.
+  if (post?.embedUrl) {
+    return (
+      <section className="slide slide--linkedin">
+        <EdgeDecor />
+        <div className="linkedin">
+          <div className="media__mat linkedin__card">
+            <LinkedInEmbed key={post.embedUrl} post={post} active={active} />
+          </div>
+          <div className="linkedin__aside">
+            <span className="tab">{account.label}</span>
+            <h2 className="headline linkedin__headline">
+              Latest
+              <br />
+              <span className="gold">post</span>
+            </h2>
+            <div className="qr linkedin__qr">
+              <img src={post.qrImageUrl} alt={`QR code for the ${account.label} post`} />
+            </div>
+            <p className="scan__text">
+              Scan to open
+              <br />
+              the post on <span className="gold">{account.label}</span>
+            </p>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
-    <section className={`slide slide--social${embed ? ' slide--social-embed' : ''}`}>
+    <section className="slide slide--social">
       <EdgeDecor />
 
       <div className="social">
         <div className="media">
           <span className="tab media__tab">{account.label}</span>
           <div className="media__mat">
-            {post?.embedUrl ? (
-              <LinkedInEmbed key={post.embedUrl} post={post} active={active} />
-            ) : post?.mediaItems && post.mediaItems.length > 1 ? (
+            {post?.mediaItems && post.mediaItems.length > 1 ? (
               <InstagramCarousel key={post.id} items={post.mediaItems} active={active} />
             ) : post?.mediaType === 'video' ? (
               <ReelVideo post={post} active={active} />
