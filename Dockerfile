@@ -40,6 +40,6 @@ COPY src/data ./src/data
 USER 99:100
 EXPOSE 4174
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:'+(process.env.HIVE_SERVER_PORT||4174)+'/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+  CMD node -e "const port=process.env.HIVE_SERVER_PORT||4174; const host=process.env.HIVE_PUBLIC_ORIGIN?new URL(process.env.HIVE_PUBLIC_ORIGIN).host:'127.0.0.1:'+port; fetch('http://127.0.0.1:'+port+'/healthz',{headers:{Host:host}}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["node", "scripts/production.mjs"]
