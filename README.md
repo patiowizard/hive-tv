@@ -72,3 +72,5 @@ Domain changes belong to `HIVE_PUBLIC_ORIGIN`, DNS and the HTTPS proxy. Frontend
 The current implementation passes 97 tests and the production build. Browser checks cover remote selection, held social platform, uploaded images, timing updates, unchanged polling, image fallback, auth cleanup, concurrent edits, stale responses and sign-out races. [Verification records](docs/verification.md).
 
 The physical TVs, HDMI, Windows autostart, room-distance QR readability and an overnight run still need commissioning. Admin's preview/readout follows the server clock; it does not prove the TV laptop is connected. [Windows player guide](docs/windows-player.md).
+
+Slack feeds automatically scroll the latest day from its date heading through its final message when the combined messages exceed the panel height. The loop pauses six seconds at the top and twelve at the bottom. Days that fit stay anchored at the newest message; manual scrolling interrupts automatic movement, and reduced-motion settings disable it.

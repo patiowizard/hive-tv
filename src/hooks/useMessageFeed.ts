@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 
-/** Natural-height chat anchored at the newest post, without resetting on unchanged API polls. */
+/** Natural-height chat anchored at the newest day, without resetting on unchanged API polls. */
 export function useMessageFeed(contentKey: string, active: boolean) {
   const ref = useRef<HTMLDivElement>(null);
   const [faded, setFaded] = useState(false);
@@ -18,14 +18,17 @@ export function useMessageFeed(contentKey: string, active: boolean) {
     const interrupt = () => { interrupted = true; cancelAnimationFrame(frame); };
     const position = () => {
       cancelAnimationFrame(frame);
-      const latest = list.lastElementChild as HTMLElement | null;
+      const latestDay = list.querySelectorAll<HTMLElement>('.message-day');
+      const heading = latestDay.item(latestDay.length - 1);
+      // Offsets are in stage pixels, unaffected by the display's CSS scale.
+      const dayTop = heading ? list.offsetTop + heading.offsetTop : 0;
       const end = Math.max(0, viewport.scrollHeight - viewport.clientHeight);
-      const oversized = latest && latest.offsetHeight > viewport.clientHeight - 40;
-      const start = oversized ? Math.min(end, Math.max(0, latest.offsetTop - 24)) : end;
+      const oversized = viewport.scrollHeight - dayTop > viewport.clientHeight;
+      const start = oversized ? Math.min(end, Math.max(0, dayTop - 24)) : end;
       viewport.scrollTop = start;
       updateFade();
-      // Only a post taller than the column needs automatic movement. All text
-      // remains present and can also be scrolled manually; rows never clamp.
+      // Scroll the entire latest day when its combined messages overflow, even
+      // when every individual post fits. Older days stay manually accessible.
       if (!oversized || !active || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       startedAt = performance.now();
       const travelMs = (end - start) / 28 * 1000;

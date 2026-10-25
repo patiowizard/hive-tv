@@ -90,6 +90,8 @@ This section is the maintained migration inventory for the running installation.
 
 ### Change inventory
 
+Latest-day Slack scrolling runs entirely in the display browser. It adds no hostname, credentials, persisted settings or worker; carry the frontend build to the new server.
+
 | Area | Current installation | Required action on the official HIVE domain/server |
 | --- | --- | --- |
 | Public origin | `HIVE_PUBLIC_ORIGIN=https://hive.andresmakes.net` | Set the approved HTTPS origin on the new server. Restart/redeploy; this value controls Host/Origin checks, secure cookies and generated callback diagnostics. A different origin requires a new admin sign-in. |
