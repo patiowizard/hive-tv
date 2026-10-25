@@ -1,12 +1,14 @@
 # Instagram comment automations
 
-Deployed from `feature/social-automation` at `74455ab`, 2026-10-24. Delivery remains globally paused with the server send gate false; The app secret, generated verify token and both account identifiers are configured privately. Meta callback/account subscriptions and production access remain pending; live delivery has not been enabled. `/admin/av` and `/admin/social` share the existing admin login; `/admin` defaults to AV. Switching sections preserves unsaved AV and Social drafts. TV availability does not gate Social login or administration.
+Deployed from `feature/social-automation` at `74455ab`, 2026-10-24. Delivery remains globally paused with the server send gate false. The app secret, generated verify token and both account identifiers are configured privately. The user reports Meta callback verification completed; the account `comments` subscription is now API-verified. Meta app publication/access requirements and real event delivery remain unverified; live delivery has not been enabled. `/admin/av` and `/admin/social` share the existing admin login; `/admin` defaults to AV. Switching sections preserves unsaved AV and Social drafts. TV availability does not gate Social login or administration.
 
 ## Existing app audit
 
 Read-only checks of the existing local external token on 2026-10-24 verified account `@hive.purdue`, ID `39304344829209849`, and successful comment reads. No comment content was retained. `GET /{account-id}/subscribed_apps` returned an empty list. Token-scope enumeration was unsupported, so no exact granted-scope list is claimed. The local config lacked the new account-ID setting, app secret, verify token and live-send opt-in. Production configuration and Meta dashboard review/business verification were not inspected or changed.
 
 The API remains **Instagram API with Instagram Login** at `graph.instagram.com`; no Facebook Page login migration is needed. This integration uses an Instagram User access token in the existing private `ig_token` file. The existing hourly media refresh remains its sole refresh owner. The automation client rereads that file and never refreshes it independently.
+
+For the move to the official HIVE domain/server, use the maintained [migration inventory and cutover sequence](deployment.md#domain-migration-and-a-future-hive-website), including the Meta callback, credentials, database, workers and host-specific helpers.
 
 ## Private configuration and Meta setup
 

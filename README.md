@@ -65,7 +65,7 @@ The public display reads `/api/player` and `/api/display`; admin APIs require a 
 
 All durable state lives in `HIVE_TV_STATE_DIR`: protected `server.env`, `ig_token`, cached `social.json`/`media`, `player.json`, and `uploads/`. Slack text stays in memory. Back up player settings with uploads, and protect backups containing credentials. This JSON store supports one server process, not concurrent replicas.
 
-Domain changes belong to `HIVE_PUBLIC_ORIGIN`, DNS and the HTTPS proxy. Frontend API/image URLs are relative to the origin. Moving into HIVE's main website also requires routing the app's API and asset paths; do not forward only `/display`. Follow [migration instructions](docs/deployment.md#domain-migration-and-a-future-hive-website).
+Domain changes belong to `HIVE_PUBLIC_ORIGIN`, DNS and the HTTPS proxy. Frontend API/image URLs are relative to the origin. Moving into HIVE's main website also requires routing the app's API and asset paths; do not forward only `/display`. The maintained inventory covers Meta callbacks/login URLs, state/credentials, workers, host-specific helpers and cutover/rollback. Follow [migration instructions](docs/deployment.md#domain-migration-and-a-future-hive-website).
 
 ## Verification and remaining commissioning
 
