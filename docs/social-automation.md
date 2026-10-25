@@ -37,6 +37,12 @@ The app secret belongs to the existing Meta app, not its Instagram token. The se
 6. Create an approved rule as a draft. Preview a sample comment, check the exact text/link, then enable the rule for new comments. Higher priority wins overlapping rules; ties use stable rule ID ordering. Editing cancels already queued actions for that rule. Old events are not replayed by editing a rule.
 7. Only after production readiness and approved live testing, set `HIVE_SOCIAL_SEND_ENABLED=true`, restart, check connection and press **Resume delivery**. The application additionally requires matching account identity, verified comment access, configured webhook secrets and a comments subscription before unpausing. Global delivery starts paused in a new database. Do not turn this on merely to check the panel.
 
+## Unpublished-app test and diagnostic limits
+
+On 2026-10-24 the user posted a test comment on `https://www.instagram.com/reel/DexI-JzxnYp/` (owned media `17989076928119755`). The media API reported five comments, but both the comments edge and comments field expansion returned zero records, with no pagination. No event POST reached the reverse proxy, and the durable inbox remained empty. The existing GET callback verification had succeeded. Outbound delivery stayed globally paused and server-disabled.
+
+This is an incomplete access/delivery test, not proof that publication is the sole cause. Inspect the effective comment-management grant/access level and whether the token predates newly added app permissions before attributing the result to publication. The connection diagnostic currently labels comment access verified when the endpoint returns successfully; a 200 response containing an empty list establishes endpoint reachability only, not visibility of an ordinary person's actual comment. Polling is not a proven workaround while that same read returns no comments. App Review requirements for owner-only Standard Access and publication/webhook access are distinct questions; test the actual account configuration rather than promising that every comment automation requires publication.
+
 ## Behavior and recovery
 
 Rules target one owned post/Reel. Keywords and phrases match case-insensitively with Unicode-aware boundaries. Draft previews include disabled rules and never send. Actual delivery also checks activation time, dates, account/media ownership, top-level comment status and HIVE self-comments. One private message per commenter per rule is the product default, in addition to Meta's one private reply per comment.
