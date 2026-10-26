@@ -111,7 +111,19 @@ Read the signed-in primary help pages [About business verification](https://www.
 
 A newly checked [general developer Business Verification guide](https://developers.facebook.com/documentation/development/release/business-verification.md) explicitly exempts apps used only by app-role users from verification. This qualifies any blanket claim that business verification is unavoidable for every owner-only app. It does not remove the directly observed Instagram webhook publication warning. The general exemption, owner-only Standard Access guidance, field-specific production requirements and this app's disabled Publish screen must be reconciled for the intended route before promising that verification is either compulsory or avoidable. Distinguish connected account/app users from ordinary people commenting on their media; do not infer that all commenters need tester roles.
 
-The friend's implementation is unknown. Requested its tool name or login method. A provider-owned automation tool, role-only tests or another login/delivery architecture are possibilities, not findings about the friend. No change to credentials, app permissions/ownership, subscriptions, publication or delivery was made.
+The user subsequently confirmed the friend uses **his own Meta app**. His login route, delivery mechanism, app publication state and access levels remain unknown; a provider-owned automation service is no longer the working explanation. Role-only tests or another login/delivery architecture remain possibilities, not findings about the friend. No change to credentials, app permissions/ownership, subscriptions, publication or delivery was made.
+
+### Login routes and Unified Login — 2026-10-26
+
+User confirmed the friend has his own Meta app and asked why Facebook versus Instagram login matters, whether Meta has a universal account, and whether switching to Instagram Login would help. **HIVE already uses Instagram Login**; changing to it is not a new remedy.
+
+Refetched Meta's current [platform overview](https://developers.facebook.com/documentation/instagram-platform/overview.md), [Unified Login overview](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login.md), [Unified Login authentication](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/authentication.md) and [webhook setup](https://developers.facebook.com/documentation/instagram-platform/webhooks/setup.md). Meta currently documents three distinct API setups:
+
+- Instagram Login: direct Instagram authorization, no linked Facebook Page required, Instagram User token, `instagram_business_*` permissions and `graph.instagram.com`. This is the deployed path.
+- Facebook Login: a linked Facebook Page and appropriate Page access, Facebook User/Page token, `instagram_*` plus applicable Page permissions and `graph.facebook.com`.
+- Unified Login: accepts Instagram or Facebook credentials without requiring a Page, requires a business portfolio, returns a Business Integration System User token and uses `graph.facebook.com`. Meta recommends it for new integrations, but HIVE's current credentials/client are not this route.
+
+These are different authorization/token arrangements, not just alternate sign-in buttons. A shared Meta app or linked consumer accounts does not make their credentials or permissions interchangeable. Unified Login brings both credential choices into one API setup; it does not establish an exemption from publication, App Review or production-access requirements. The webhook guide still requires publication and lists production verification/access requirements. No route migration was performed, and changing login methods has not been shown to fix HIVE's comment reads or bypass the launch requirements. The friend's own-app result is useful evidence to compare once his exact API setup and delivery method are known; it does not yet establish which route he used.
 
 ## Behavior and recovery
 
