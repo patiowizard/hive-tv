@@ -2,7 +2,7 @@
 
 Implemented 2026-10-22. `scripts/fetch-social.mjs` refreshes the newest post from each account every ten minutes; the frontend alternates Instagram and LinkedIn on successive social-slide visits. No publishing, messaging or LinkedIn API is used.
 
-The display reads backend snapshots every ten seconds and updates posts and QR artwork without a page reload. The ten-minute source cadence is prepared locally; see [deployment status](deployment.md) for the running version.
+The display reads backend snapshots every ten seconds and updates posts and QR artwork without a page reload. The ten-minute source cadence was deployed on 2026-10-26; see [deployment status](deployment.md) for rollout evidence.
 
 ## Local operation
 
