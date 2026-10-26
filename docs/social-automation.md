@@ -75,6 +75,32 @@ The current host/credential pairing is correct for the selected path: an Instagr
 
 Next: prepare the actual privacy/deletion instructions required by HIVE's Publish screen, check its remaining requirements, and only with authorization make the app Live while leaving the server send gate false and global pause true. Then repeat this exact read with the same candidate and test a **new** actual webhook event. Until that comparison succeeds, the root cause remains strongly supported by research but not proven by HIVE's own before/after test.
 
+### Wingchat live-dashboard audit — 2026-10-26
+
+User named this investigation **Wingchat — Instagram comment automation setup** and asked for direct browser inspection of the claim that publication is unnecessary. Inspected the existing signed-in Meta session through FoxPilot; no new login, app edits, token generation, publication, verification submission or outbound test was performed.
+
+Confirmed directly in Meta:
+
+- Parent app **HIVE Social Feed**, ID `2190379221862267`; Instagram app **HIVE Social Feed-IG**, ID `1813226236682042`. The dashboard reports the parent app **Unpublished**.
+- **API setup with Instagram login → Configure webhooks** explicitly states: “To receive webhooks, your app must be in published state.” The configured callback is `https://hive.andresmakes.net/api/webhooks/instagram`; app-level `comments` is subscribed at v26.0. Several other app-level fields are also subscribed. This audit did not alter them; the account-level subscription remains only `comments`.
+- **Permissions and features** lists `instagram_business_basic`, `instagram_business_manage_comments`, `instagram_business_manage_insights` and `instagram_business_manage_messages` as **Ready for testing**. This label is not a granted Advanced Access or production-delivery confirmation. The API-call counters are not used as proof that read requests succeeded or failed.
+- **Publish** lists a privacy-policy URL, data-deletion URL and business verification; **Purdue HIVE** is **Unverified** and the final Publish button is disabled. **App settings → Basic** confirms the privacy-policy and deletion-instructions URL fields are empty; category is unselected. No invented policy URL was entered, and the business portfolio was not detached to evade verification.
+- **App Review** is **Not submitted**, with nothing added to the submission. **Roles** lists `hive.purdue` as an Instagram Tester. Neither listing proves the scope of real-comment access; tester roles were not changed.
+
+Repeated read-only remote API checks with both `ig_token` and `ig_token_candidate`: each resolves to the same expected HIVE API/webhook IDs, the supplied Reel reports `comments_count=5`, and `/comments?fields=id&limit=100` returns HTTP 200 with zero rows and no next page. Each reports account subscription `comments`. The server send gate remains false; neither credential was replaced. This audit did not query or change the global pause state.
+
+Re-fetched Meta's primary documentation directly (the web-search reader could not open these pages, but their `.md` endpoints returned HTTP 200):
+
+- [App Review scenario table](https://developers.facebook.com/documentation/instagram-platform/app-review.md): owner/managed-business use with Standard Access does not require App Review.
+- [Platform overview](https://developers.facebook.com/documentation/instagram-platform/overview.md): Standard Access suffices for owned/managed professional accounts; some features may be limited without Advanced Access. This access-level statement does not promise webhook delivery from an unpublished app.
+- [Webhook setup requirements](https://developers.facebook.com/documentation/instagram-platform/webhooks/setup.md): publication/Live is required for app-user notifications; the Instagram Login column specifies Advanced Access and business verification for production, and comment notifications have a field-specific Advanced Access requirement.
+- [Comment moderation](https://developers.facebook.com/documentation/instagram-platform/comment-moderation.md): supports API reads as well as webhook notifications and permits Standard Access for owned/managed accounts. Polling would be a separate implementation, and cannot currently recover the missing comments because the underlying read is empty.
+- [General app modes](https://developers.facebook.com/documentation/development/build-and-test/app-modes.md): Development mode permits role-user testing. This general test capability does not override the Instagram webhook-specific publication warning or establish ordinary-comment delivery.
+
+**Finding:** skipping App Review for owner-only API use and keeping an app Unpublished are different claims. The current deployed Instagram Login webhook route has a directly confirmed publication prerequisite. Publication alone has not been demonstrated to fix HIVE's empty reads or complete all production access gates. Do not promise the full automation works merely by switching Live. A Facebook Login/Page-token route would be a separate credential/client migration; it was not tested here, and the current webhook guide still lists publication and comment-specific access requirements for that path.
+
+**Next:** prepare truthful privacy/deletion pages and resolve the displayed verification/access requirements; obtain explicit authorization before publishing or activating delivery. Keep sends disabled during a same-token before/after comment read and a new real webhook-event test. Until that comparison succeeds, the empty-read cause remains a supported hypothesis, not a confirmed repair.
+
 ## Behavior and recovery
 
 Rules target one owned post/Reel. Keywords and phrases match case-insensitively with Unicode-aware boundaries. Draft previews include disabled rules and never send. Actual delivery also checks activation time, dates, account/media ownership, top-level comment status and HIVE self-comments. One private message per commenter per rule is the product default, in addition to Meta's one private reply per comment.
