@@ -1,6 +1,6 @@
 # Purdue HIVE TV
 
-A 4K signage player with a separate remote control panel. React + TypeScript + Vite, a Node backend, read-only Slack polling, and hourly Instagram/LinkedIn refresh.
+A 4K signage player with a separate remote control panel. React + TypeScript + Vite, a Node backend, read-only Slack polling, and Instagram/LinkedIn refresh every ten minutes.
 
 - **`/display`** is the TV surface. One laptop opens it full screen and sends the picture to the TVs through HDMI.
 - **`/admin`** opens the shared **AV | Social** administration shell. `/admin/av` runs on another laptop. After signing in, choose and hold any saved slide, resume rotation, edit each slide's duration, replace logo artwork, or upload event images.
@@ -24,7 +24,7 @@ npm run dev                    # loopback UI :5173 and backend :4174
 npm test                       # API, auth, storage, timing, connectors and supervisor
 npm run build                  # TypeScript + Vite production build
 npm start                      # compiled UI and API on :4174
-node scripts/production.mjs     # API plus initial/hourly social refresh
+node scripts/production.mjs     # API plus initial/ten-minute social refresh
 ```
 
 `npm start` serves the app only; use the production runner/container for unattended social updates. Setup/connector details: [Slack](docs/slack.md), [social](docs/social.md), [Microsoft, deferred](docs/microsoft-outlook.md). Source credentials and admin codes stay in private configuration outside git. Defaults require a display login when Slack is configured; production explicitly sets `HIVE_PUBLIC_DISPLAY=true`. `HIVE_ADMIN_ACCESS_KEY` is always separate.
@@ -54,7 +54,7 @@ Normal `/display` has no operator controls. For local review, `/display?preview=
 | `server/player.ts` | Validated atomic settings/upload persistence |
 | `server/http.ts`, `server/session.ts` | Read/write role separation, HTTP and signed sessions |
 | `server/slack.ts` | Fixed-allowlist read-only Slack polling and stale expiry |
-| `scripts/fetch-social.mjs` | Hourly source refresh and cached post/QR updates |
+| `scripts/fetch-social.mjs` | Ten-minute source refresh and cached post/QR updates |
 | `scripts/production.mjs` | Non-overlapping refresh worker and API supervision |
 | `Dockerfile`, `deploy/` | Nonroot production image, Unraid template and proxy helper |
 | `public/` | Supplied logo, local Archivo Black/Barlow fonts and favicon |

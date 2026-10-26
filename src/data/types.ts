@@ -33,7 +33,7 @@ export interface SocialPost {
   mediaItems?: SocialMediaItem[];
   /** Platform embed (iframe) URL, used for LinkedIn, which has no media API. */
   embedUrl?: string;
-  /** Full LinkedIn card height measured by the hourly fetch at 520px wide. */
+  /** Full LinkedIn card height measured by the social fetch at 520px wide. */
   embedHeight?: number;
   /** Non-video posts scroll. Video posts keep the caption at the top. */
   embedMediaType?: 'video' | 'image' | 'none' | 'unknown';

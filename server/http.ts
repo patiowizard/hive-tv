@@ -19,7 +19,7 @@ export interface Feed {
 
 const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.woff': 'font/woff', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.webp': 'image/webp', '.txt': 'text/plain; charset=utf-8' };
 
-/** Written hourly by scripts/fetch-social.mjs. */
+/** Written on each social refresh by scripts/fetch-social.mjs. */
 const STATE_DIR = join(process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state'), 'hive-tv');
 const SOCIAL_FILE = join(STATE_DIR, 'social.json');
 type FetchedPost = { url: string; publishedAt: string; qr: string; embed?: string; embedHeight?: number; embedMediaType?: SocialPost['embedMediaType']; embedVideoTop?: number; caption?: string; media?: string; mediaType?: 'image' | 'video'; mediaItems?: { id: string; media: string; mediaType: 'image' | 'video' }[] } | null;

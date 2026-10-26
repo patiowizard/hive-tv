@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Hourly: find the newest Instagram and LinkedIn post URLs and write social.json.
+// Scheduled by production.mjs: find the newest Instagram and LinkedIn post URLs and write social.json.
 // Instagram uses the account's own token (Instagram API with Instagram Login);
 // LinkedIn reads the public company page. A failed source keeps its last value.
 import { readFileSync, writeFileSync, renameSync, statSync, mkdirSync, existsSync } from 'node:fs';
@@ -57,7 +57,7 @@ async function instagram() {
       if (!probe.streams?.some(s => s.codec_type === 'video')) throw new Error('no video stream');
       renameSync(join(mediaDir, videoFile + '.download'), join(mediaDir, videoFile));
     } catch {
-      console.warn('instagram: public video unavailable; using cover and retrying next hour');
+      console.warn('instagram: public video unavailable; using cover and retrying at the next scheduled refresh');
     }
   }
   if (newest.media_type === 'VIDEO' && existsSync(join(mediaDir, videoFile))) {

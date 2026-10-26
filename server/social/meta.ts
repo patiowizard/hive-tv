@@ -11,7 +11,7 @@ export class InstagramClient {
   config: SocialConfig; stateDir: string; request: typeof fetch;
   constructor(config: SocialConfig, stateDir: string, request = fetch) { this.config = config; this.stateDir = stateDir; this.request = request; }
   async call(path: string, body?: object, timeoutMs = 15_000): Promise<any> {
-    // The existing hourly media worker is the only token-refresh owner. Always read its latest atomic token file.
+    // The existing media worker is the only token-refresh owner. Always read its latest atomic token file.
     let token: string;
     try { token = (await readFile(join(this.stateDir, 'ig_token'), 'utf8')).trim(); } catch { throw new MetaError(401); }
     if (!token) throw new MetaError(401);

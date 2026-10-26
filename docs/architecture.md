@@ -1,12 +1,12 @@
 # HIVE TV architecture
 
-The shared admin shell routes `/admin/av` and `/admin/social` independently of player availability. `server/social/` adds durable SQLite comment ingress/outbox and a serial worker in the API process. Automation state is private and distinct from public TV social caches. The existing hourly media script remains the sole token-refresh owner. See [automation architecture and operation](social-automation.md).
+The shared admin shell routes `/admin/av` and `/admin/social` independently of player availability. `server/social/` adds durable SQLite comment ingress/outbox and a serial worker in the API process. Automation state is private and distinct from public TV social caches. The existing media script remains the sole token-refresh owner. See [automation architecture and operation](social-automation.md).
 
 The display laptop opens `/display`, sending one browser picture through HDMI to the TVs. Another laptop opens authenticated `/admin`. The server stores the common schedule and control state; both browsers read it. Neither laptop needs to host the app. The calendar remains outside v1.
 
 ## Runtime and ownership
 
-The production container serves compiled React assets and the Node API on port 4174. `scripts/production.mjs` supervises that API and a non-overlapping initial/hourly social refresh. Slack polling runs in the API about once per minute; the display reads its snapshot every ten seconds. `src/display/` owns TV presentation, `src/admin/` owns the panel and `src/data/settings.ts` defines their shared contract.
+The production container serves compiled React assets and the Node API on port 4174. `scripts/production.mjs` supervises that API and a non-overlapping initial/ten-minute social refresh. Slack polling runs in the API about once per minute; the display reads its snapshot every ten seconds. `src/display/` owns TV presentation, `src/admin/` owns the panel and `src/data/settings.ts` defines their shared contract.
 
 `/api/player` returns durable settings plus server time. Browsers poll every two seconds and correct their clock using response timing. Playback is computed from a timestamp, variable durations and an ordered enabled playlist. Manual show holds a chosen slide/platform; resume starts at that slide and continues. Settings changes restart automatic rotation. A reload/restart retains the common anchor. Schedule polls do not restart videos, captions or carousels when the revision is unchanged.
 
@@ -28,7 +28,7 @@ Uploads accept bounded PNG/JPEG/still WebP rasters, inspect dimensions and rejec
 
 Slack verifies a fixed bot/workspace and channel allowlist before reading top-level text. Successful reads replace snapshots; permanent permission failures purge them and temporary outages retain them for at most fifteen minutes. Browser authorization loss clears content; extended network failure also clears stale source data. No Slack messages are persisted. [Slack contract](slack.md).
 
-Instagram/LinkedIn refresh hourly in the deployed container with protected source credentials, cached media and matching QR artwork. Instagram carousels/captions and LinkedIn non-video scrolling use the configured slide budget. Failures retain complete prior content according to source rules. [Social operation](social.md).
+Instagram/LinkedIn refresh every ten minutes in the production container with protected source credentials, cached media and matching QR artwork. Instagram carousels/captions and LinkedIn non-video scrolling use the configured slide budget. Failures retain complete prior content according to source rules. [Social operation](social.md).
 
 ## Deployment and migration
 

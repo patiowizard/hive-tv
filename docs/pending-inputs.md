@@ -10,7 +10,7 @@ Updated 2026-10-23. v1 excludes the calendar while Microsoft access and its conn
 - Both Instagram and LinkedIn are social sources. Alternating platforms on successive social-slide visits remains the proposed scheduling behavior.
 - Two minutes per slide; fading between slides. One second is the proposed fade duration.
 - The supplied `purduehive-dev/hivecohort` reference was empty. The user then directed use of the existing HIVE brand; no frontend-reference access is outstanding.
-- First draft used blank integrations. Slack polling and hourly social refresh are now connected; Microsoft remains unimplemented and is excluded from the v1 display.
+- First draft used blank integrations. Slack polling and social refresh are now connected; Microsoft remains unimplemented and is excluded from the v1 display.
 - Both Slack channel IDs are supplied and live read access is verified.
 
 ## Collect when ready
@@ -29,7 +29,7 @@ Updated 2026-10-23. v1 excludes the calendar while Microsoft access and its conn
 | Slack app | Real edit/delete and outage commissioning | [Polling app setup](slack.md); no events/socket token needed. |
 | Slack content | Room-audience approval, retention period, author names, attachment/thread policy | Proposed top-level text only, last seven days. |
 | Instagram | Ongoing credential/download maintenance and TV commissioning | Owned-media API connected; music-backed public reel video verified and cached. See [social operation](social.md). |
-| LinkedIn | Public Page/embed availability and TV commissioning | Hourly public Page lookup; official embed scrolls beside a fixed QR. No LinkedIn API required. |
+| LinkedIn | Public Page/embed availability and TV commissioning | Ten-minute public Page lookup; official embed scrolls beside a fixed QR. No LinkedIn API required. |
 | Social QR | Physical TV scan test | Real retrieved permalinks and matching generated QR codes are connected. |
 | Administration | Eventual per-device identities and account ownership | Separate admin login, durations/uploads and remote hold/resume implemented; public display authorized. |
 | Homelab rollout | Physical TV/overnight commissioning, backup/rotation and public-IP maintenance | HIVE-TV bridge4174 and /mnt/user/appdata/hive-tv approved; see deployment guide for verified rollout. |

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// One API and one bounded, non-overlapping hourly social worker per container.
+// One API and one bounded, non-overlapping ten-minute social worker per container.
 import { spawn } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,7 +17,7 @@ export function supervise({
   cwd = appRoot,
   spawnChild = spawn,
   killChild = signalGroup,
-  intervalMs = 60 * 60 * 1000,
+  intervalMs = 10 * 60 * 1000,
   refreshTimeoutMs = 10 * 60 * 1000,
   shutdownTimeoutMs = 8000,
   log = message => console.log(message),
@@ -78,7 +78,7 @@ export function supervise({
       finished(child);
       if (!stopping) log(code === 0 && !signal
         ? 'HIVE TV social refresh attempt finished; source status is available in the app.'
-        : 'HIVE TV social refresh failed; retained cached content and will retry next hour.');
+        : 'HIVE TV social refresh failed; retained cached content and will retry at the next scheduled refresh.');
     });
     refreshDeadline = setTimeout(() => {
       log('HIVE TV social refresh timed out.');
