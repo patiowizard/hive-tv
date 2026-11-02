@@ -162,3 +162,16 @@ For a data-deletion request: pause delivery, stop the container, identify the af
 Admin endpoints retain separate admin-session authorization, same-origin mutations and no-store responses. Revision conflicts require reloading current state before reviewing and saving the preserved draft. The worker never logs upstream responses.
 
 Automated coverage includes signature tampering/foreign accounts, duplicate and self/nested comments, activation/expiry, overlap priority, pause and send gates, token secrecy, verification retries, 429/403 delivery behavior, unknown outcomes, restart recovery and retention. Browser evidence uses a temporary synthetic server: draft save, matching and substring rejection, AV draft preservation, desktop/mobile rendering and zero real sends. Real production webhook delivery and actual private/public sends remain untested until the Meta setup and authorized live test.
+
+
+## Fresh isolation test — 2026-11-02
+
+User requested a fresh test rather than relying on previous tests, then reported posting “Awesome stuff!” and asked whether other comments were visible too. At 15:56 Indianapolis time, both saved credentials resolved to HIVE and reported the account subscribed to comments. The latest Reel DfIUcReRx5B (media 17888587932652746) reported six comments; another recent Reel reported nineteen. Direct comments-edge reads returned zero records with either token.
+
+After the user's new comment, at 16:00 Indianapolis time, the latest Reel's count increased to seven. Both credentials still returned zero records, including zero other comments, with no next page. The durable inbox contained zero events. No comment bodies or credentials were retained by the diagnostic.
+
+Public HTTPS health returned 200; an unsigned webhook POST returned 403 invalid_signature; a locally signed, intentionally invalid event returned 400 invalid_webhook through both the container endpoint and public HTTPS. This confirms public routing and signature validation using the configured secret, not that the secret matches Meta's dashboard or that an authentic Meta payload parses correctly. Invalid probes did not enter the inbox. Public-origin requests from inside the container failed at transport while laptop requests succeeded; that container-origin failure alone is not a public outage.
+
+The recent proxy-host access log contained only the two public diagnostic POSTs (403 and 400), with no actual Meta webhook request during this test. The server send gate remained false and SQLite pause remained true. No tokens, subscriptions, rules, Meta configuration or deployment were changed.
+
+Finding: current comment data is unavailable upstream of the application's response parser/rule engine, and no real notification reached the observed public route. This does not distinguish publication/access filtering from other Meta-side configuration, nor establish publication as a sufficient fix. Next discriminate Meta's delivery configuration using a dashboard-generated comments test and its delivery result, and inspect current app state; a controlled before/after access-state change would be needed to establish causation.
