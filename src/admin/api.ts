@@ -17,6 +17,8 @@ export async function adminRequest<T>(path: string, init: RequestInit = {}): Pro
       503: 'Admin access is not configured on this server yet.',
     };
     const socialMessages: Record<string,string> = {
+      instagram_unified_not_configured: 'Configure Unified Login on the server before connecting Instagram.',
+      pause_delivery_before_connecting: 'Pause delivery and disable the server send gate before changing the Instagram connection.',
       social_revision_conflict: 'Social changed in another session. Load the latest revision before saving.',
       social_setup_incomplete: 'Complete the Instagram connection, webhook subscription and server delivery setup first.',
       invalid_rule: 'Check the rule name, numeric media ID, message and priority.',

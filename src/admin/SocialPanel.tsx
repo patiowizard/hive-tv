@@ -4,12 +4,14 @@ import type { AutomationRule, SocialConnection, SocialSnapshot } from '../data/a
 import { AdminError, adminRequest, jsonRequest } from './api.ts';
 
 type Media = { id: string; caption: string; permalink: string; mediaType: string };
+type Login = { configured: boolean; connected: boolean; redirectUrl: string | null; webhookUrl: string | null };
 const blank = (): AutomationRule => ({ id:'',name:'',mediaId:'',keywords:[],privateText:'',link:'',publicText:'',enabled:false,priority:0,startsAt:null,endsAt:null,activatedAt:0,updatedAt:0 });
 const localDate = (n: number | null) => n ? new Date(n-new Date(n).getTimezoneOffset()*60000).toISOString().slice(0,16) : '';
 const dateLabel = (n: number | null) => n ? new Date(n).toLocaleString() : 'Not yet';
 export default function SocialPanel({ active, onUnauthorized }: { active: boolean; onUnauthorized: () => void }) {
   const [state,setState] = useState<SocialSnapshot|null>(null);
   const [connection,setConnection] = useState<SocialConnection|null>(null);
+  const [login,setLogin] = useState<Login|null>(null);
   const [media,setMedia] = useState<Media[]>([]);
   const [draft,setDraft] = useState<AutomationRule>(blank);
   const [keywords,setKeywords] = useState('');
@@ -22,6 +24,19 @@ export default function SocialPanel({ active, onUnauthorized }: { active: boolea
   const [testMedia,setTestMedia] = useState('');
   const [result,setResult] = useState<{matched: boolean; rule?: string; privateText?: string; publicText?: string}|null>(null);
   const generation = useRef(0);
+  useEffect(() => {
+    const result = new URLSearchParams(window.location.search).get('instagram');
+    if (!result) return;
+    const messages: Record<string,string> = {
+      connected: 'Unified Login connected to @hive.purdue. Delivery remains paused. Check comment access and test a new webhook next.',
+      cancelled: 'Instagram connection cancelled. Your previous connection was kept.',
+      hive_instagram_account_not_shared: 'Select the business portfolio containing @hive.purdue and share that Instagram account.',
+      instagram_login_state_invalid: 'This login could not be matched to this browser. Start again from Connect with Unified Login.',
+      instagram_login_expired: 'The login expired. Start again from Connect with Unified Login.',
+    };
+    setMessage(messages[result] || 'Instagram could not connect. Check the Meta configuration and permissions, then try again. Your previous connection was kept.');
+    window.history.replaceState(null, '', window.location.pathname);
+  },[]);
   useEffect(() => () => { generation.current++; },[]);
   const fail = (e: unknown) => { if(e instanceof AdminError && e.status===401) onUnauthorized(); else setError(e instanceof Error ? e.message : 'Cannot reach Social.'); };
   async function load() { const data = await adminRequest<SocialSnapshot>('/api/admin/social/state'); setState(data); return data; }
@@ -30,6 +45,7 @@ export default function SocialPanel({ active, onUnauthorized }: { active: boolea
     let stopped=false;
     async function poll() { try { const data=await adminRequest<SocialSnapshot>('/api/admin/social/state'); if(!stopped) setState(data); } catch(e) { if(!stopped) fail(e); } }
     void poll(); const timer=setInterval(() => void poll(),5000);
+    void adminRequest<Login>('/api/admin/social/login').then(data=>{if(!stopped)setLogin(data);}).catch(e=>{if(!stopped)fail(e);});
     return () => { stopped=true; clearInterval(timer); };
   },[active,onUnauthorized]);
   async function work(fn: () => Promise<void>) { const gen=generation.current; setBusy(true);setError('');setMessage(''); try { await fn(); } catch(e) { if(gen===generation.current) fail(e); } finally { if(gen===generation.current) setBusy(false); } }
@@ -44,8 +60,15 @@ export default function SocialPanel({ active, onUnauthorized }: { active: boolea
   return <div className="social-panel">
     <section className="admin-section"><div className="admin-section__heading"><div><p className="admin-eyebrow">Instagram · @hive.purdue</p><h2>Comment automations</h2></div><span className="social-badge">{state.paused ? 'Delivery paused' : 'Delivery running'}</span></div>
       <p className="admin-muted">Choose a post and a keyword. Send the commenter one private message with your link, and an optional public reply.</p>
+      <div className="social-connection"><h3>Instagram connection</h3><p>{login?.connected ? 'Connected through Unified Login.' : 'Connect HIVE through Meta’s Unified Login to test the new integration.'} Select the business portfolio containing @hive.purdue and share that account. We request profile/media access, comment management and messaging for private replies.</p>
+        <button className="admin-button" disabled={busy || editing || !login?.configured || !state.paused || connection?.sendsAllowed===true} onClick={()=>void work(async()=>{const data=await adminRequest<{url:string}>('/api/admin/social/login',jsonRequest('POST',{}));window.location.assign(data.url);})}>{login?.connected ? 'Reconnect with Unified Login' : 'Connect with Unified Login'}</button>
+        {login && !login.configured && <p className="admin-muted">Server setup is needed before connecting. Configure the Meta app ID, Unified Login configuration ID and parent Meta app secret.</p>}
+        {login?.redirectUrl && <p className="admin-caption">Meta redirect URL: {login.redirectUrl}</p>}
+        {login?.webhookUrl && <p className="admin-caption">Unified Login webhook URL: {login.webhookUrl}</p>}
+        <p className="admin-muted">Connecting keeps delivery paused. The TV feed retains its existing connection.</p>
+      </div>
       <div className="social-toolbar"><button className="admin-button" disabled={busy} onClick={()=>void work(async()=>{setConnection(await adminRequest('/api/admin/social/connection'));setMessage('Connection checked. Meta app review and business verification must also be confirmed in the Meta dashboard.');})}>Check connection</button><button className="admin-button" disabled={busy || (!state.paused ? false : !connection?.sendsAllowed || !connection.verifiedAccount || !connection.webhookConfigured || connection.subscription!=='subscribed' || connection.commentAccess!=='verified')} onClick={()=>void work(async()=>{setState(await adminRequest('/api/admin/social/pause',jsonRequest('PUT',{revision:state.revision,paused:!state.paused})));})}>{state.paused ? 'Resume delivery' : 'Pause all delivery'}</button></div>
-      {connection && <div className="social-connection"><dl><div><dt>Account</dt><dd>{connection.username ? `@${connection.username}` : 'Unavailable'}{connection.verifiedAccount ? ' · Verified connection' : ''}</dd></div><div><dt>Token</dt><dd>{connection.token ? 'Connected' : 'Reconnect needed'}</dd></div><div><dt>Comment access</dt><dd>{connection.commentAccess}</dd></div><div><dt>Comments webhook</dt><dd>{connection.webhookConfigured ? connection.subscription : 'Server setup needed'}</dd></div><div><dt>Live delivery</dt><dd>{connection.sendsAllowed ? 'Server enabled' : 'Disabled on server'}</dd></div><div><dt>Callback URL</dt><dd>{connection.callbackUrl || 'Configure the public HTTPS origin'}</dd></div></dl>{connection.issue && <p>{connection.issue}</p>}<p className="admin-muted">Use the existing Instagram Login app with basic and comment-management permissions. Production webhooks also need the Meta access and verification requirements completed.</p></div>}
+      {connection && <div className="social-connection"><dl><div><dt>Account</dt><dd>{connection.username ? `@${connection.username}` : 'Unavailable'}{connection.verifiedAccount ? ' · Verified connection' : ''}</dd></div><div><dt>Token</dt><dd>{connection.token ? 'Connected' : 'Reconnect needed'}</dd></div><div><dt>Comment access</dt><dd>{connection.commentAccess}</dd></div><div><dt>Comments webhook</dt><dd>{connection.webhookConfigured ? connection.subscription : 'Server setup needed'}</dd></div><div><dt>Live delivery</dt><dd>{connection.sendsAllowed ? 'Server enabled' : 'Disabled on server'}</dd></div><div><dt>Callback URL</dt><dd>{connection.callbackUrl || 'Configure the public HTTPS origin'}</dd></div></dl>{connection.issue && <p>{connection.issue}</p>}<p className="admin-muted">Unified Login uses profile, messaging and comment-management permissions. Meta access and publication requirements must be checked separately.</p></div>}
       <p className="admin-muted">Last webhook: {dateLabel(state.lastWebhookAt)} · Worker: {dateLabel(state.workerAt)}</p>
       <p className="admin-muted">Pausing keeps pending comments. Resuming can deliver eligible comments from the backlog.</p>
       <p className="admin-caption">One private reply per comment, within seven days. A follow-up needs a response from the recipient. This panel does not run follow-up conversations.</p>

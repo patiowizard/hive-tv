@@ -4,6 +4,7 @@ import { isAbsolute, join } from 'node:path';
 import { parseEnv } from 'node:util';
 import type { SocialConfig } from './social/meta.ts';
 import type { SlackPollerConfig } from './slack.ts';
+import type { UnifiedConfig } from './social/unified.ts';
 
 export interface ServerConfig {
   host: string;
@@ -18,6 +19,7 @@ export interface ServerConfig {
   missingSlackFields: string[];
   configPath: string;
   social?: SocialConfig;
+  unified?: UnifiedConfig;
 }
 
 export function defaultConfigPath(env: NodeJS.ProcessEnv = process.env): string {
@@ -87,7 +89,15 @@ export function parseConfig(env: NodeJS.ProcessEnv, configPath = '(environment)'
   if (!/^v\d+\.0$/.test(version)) throw new Error('Invalid HIVE_META_API_VERSION');
   if (env.HIVE_SOCIAL_SEND_ENABLED && !['true','false'].includes(env.HIVE_SOCIAL_SEND_ENABLED)) throw new Error('Invalid HIVE_SOCIAL_SEND_ENABLED');
   const social: SocialConfig = { accountId, webhookAccountId, version, appSecret: env.HIVE_META_APP_SECRET?.trim() || '', verifyToken: env.HIVE_META_VERIFY_TOKEN?.trim() || '', sendsAllowed: env.HIVE_SOCIAL_SEND_ENABLED === 'true' };
-  return { social, host, port, publicOrigin, displayKey, adminKey, publicDisplay, stateDir, requireAuth, slack, missingSlackFields, configPath };
+  const unifiedValues = [env.HIVE_META_APP_ID, env.HIVE_META_LOGIN_CONFIG_ID, env.HIVE_META_UNIFIED_APP_SECRET].map(x => x?.trim() || '');
+  let unified: UnifiedConfig | undefined;
+  if (unifiedValues.some(Boolean)) {
+    const [appId, configId, appSecret] = unifiedValues;
+    if (!/^\d+$/.test(appId!) || !/^\d+$/.test(configId!) || !appSecret || !publicOrigin || !adminKey) throw new Error('Unified Login requires Meta app ID, configuration ID, parent app secret, HTTPS origin and admin key');
+    unified = { appId: appId!, configId: configId!, appSecret };
+    social.unified = unified;
+  }
+  return { social, unified, host, port, publicOrigin, displayKey, adminKey, publicDisplay, stateDir, requireAuth, slack, missingSlackFields, configPath };
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {

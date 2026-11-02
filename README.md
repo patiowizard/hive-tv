@@ -14,6 +14,8 @@ Instagram comment automation is deployed with delivery paused and the server sen
 
 ## Run locally
 
+Unified Login onboarding is implemented locally, pending deployment and private parent-app configuration. Follow [the Unified Login setup](docs/social-automation.md#unified-login-migration--2026-11-02). Social stores its new business-integration token separately; the TV feed keeps its existing token and refresh owner. An empty comment response no longer counts as verified comment access.
+
 Node 22.18 or newer; production pins Node 24 LTS.
 
 ```sh
@@ -46,7 +48,7 @@ Normal `/display` has no operator controls. For local review, `/display?preview=
 | `src/App.tsx` | Route boundary; admin and legacy preview load separately |
 | `src/display/` | TV rendering, stable image loading and legacy preview |
 | `src/admin/` | Shared admin shell, AV controls and Social automation editor |
-| `server/social/` | Instagram client, durable automation store and serial worker |
+| `server/social/` | Dual-route Instagram client, durable automation store and serial worker; `unified.ts` owns OAuth state, account discovery and protected Unified Login credentials |
 | `src/lib/player-schedule.ts` | Variable slide timing, fades, holds and platform alternation |
 | `src/data/settings.ts` | Shared player/API contract |
 | `src/hooks/usePlayerSettings.ts` | Serial two-second schedule polling and server clock correction |

@@ -4,6 +4,8 @@ Deployed from `feature/social-automation` at `74455ab`, 2026-10-24. Delivery rem
 
 ## Existing app audit
 
+The [Unified Login migration](#unified-login-migration--2026-11-02) is implemented in the local checkout, pending deployment, private parent-app configuration and live onboarding. The deployed legacy setup described below remains active until that rollout.
+
 Read-only checks of the existing local external token on 2026-10-24 verified account `@hive.purdue`, ID `39304344829209849`, and successful comment reads. No comment content was retained. `GET /{account-id}/subscribed_apps` returned an empty list. Token-scope enumeration was unsupported, so no exact granted-scope list is claimed. The local config lacked the new account-ID setting, app secret, verify token and live-send opt-in. Production configuration and Meta dashboard review/business verification were not inspected or changed.
 
 The API remains **Instagram API with Instagram Login** at `graph.instagram.com`; no Facebook Page login migration is needed. This integration uses an Instagram User access token in the existing private `ig_token` file. The existing media refresh remains its sole refresh owner. The automation client rereads that file and never refreshes it independently.
@@ -153,11 +155,15 @@ For a data-deletion request: pause delivery, stop the container, identify the af
 - `GET /api/admin/social/state`: revision, global pause, saved rules, recent activity and worker/webhook timestamps.
 - `GET /api/admin/social/connection`: read-only account/token/comment/subscription diagnostics.
 - `GET /api/admin/social/media`: up to 50 recent owned posts; an older media ID may be entered manually and is verified before delivery.
+- `GET /api/admin/social/login`: safe Unified Login readiness and exact redirect/webhook URLs. Remains usable to reconnect a mismatched or invalid saved credential.
+- `POST /api/admin/social/login`: admin/same-origin only; creates a browser-bound ten-minute one-use OAuth state and returns the Meta login URL. Requires global pause and the server send gate off.
+- `GET /api/social/instagram/callback`: public OAuth callback, validates one-use state against a Secure/HttpOnly/SameSite=Lax cookie. Exchanges the code server-side, verifies shared HIVE account/business, subscribes and checks comments, then saves the separate protected credential. Redirects to Social with a fixed sanitized status, never a token, code or upstream error. Cancellation/failure keeps the previous credential. Restart invalidates pending login attempts; start again from Social.
+- `GET/POST /api/webhooks/instagram/unified`: separate challenge/signed ingress using the parent Meta app secret and the selected assigned account ID. Challenge setup is available before account connection; actual ingress requires the connected account. The old callback remains for rollback but does not ingest old-authorization events after Unified Login connects.
 - `PUT /api/admin/social/rules`: `{ revision, rule }`; validates bounded text, keywords, HTTPS URLs, dates and priorities; returns the updated state. Rules are paused by setting `enabled:false`; physical deletion is not exposed.
 - `PUT /api/admin/social/pause`: `{ revision, paused }`; resume enforces connection readiness and server opt-in.
 - `POST /api/admin/social/simulate`: `{ mediaId, text }`; returns a proposed match and records a simulation without sending.
 - `GET /api/webhooks/instagram`: Meta challenge verification.
-- `POST /api/webhooks/instagram`: bounded raw-body SHA256 signature verification, account allowlist, durable deduplicated ingress and prompt acknowledgment. Only this route bypasses admin cookies/browser Origin checks. It does not bypass Host validation.
+- `POST /api/webhooks/instagram`: legacy bounded raw-body SHA256 signature verification, account allowlist, durable deduplicated ingress and prompt acknowledgment. Both webhook routes use signatures instead of admin cookies/browser Origin; the OAuth callback uses its browser-bound state check. All retain Host validation.
 
 Admin endpoints retain separate admin-session authorization, same-origin mutations and no-store responses. Revision conflicts require reloading current state before reviewing and saving the preserved draft. The worker never logs upstream responses.
 
@@ -175,3 +181,35 @@ Public HTTPS health returned 200; an unsigned webhook POST returned 403 invalid_
 The recent proxy-host access log contained only the two public diagnostic POSTs (403 and 400), with no actual Meta webhook request during this test. The server send gate remained false and SQLite pause remained true. No tokens, subscriptions, rules, Meta configuration or deployment were changed.
 
 Finding: current comment data is unavailable upstream of the application's response parser/rule engine, and no real notification reached the observed public route. This does not distinguish publication/access filtering from other Meta-side configuration, nor establish publication as a sufficient fix. Next discriminate Meta's delivery configuration using a dashboard-generated comments test and its delivery result, and inspect current app state; a controlled before/after access-state change would be needed to establish causation.
+
+## Unified Login migration — 2026-11-02
+
+User requested switching to Unified Login after the fresh test. Their screenshot says Instagram Login is legacy, and the Unified screen initially says no compatible configuration exists. The user created/selected a configuration and supplied **1454604820068937**. Parent Meta app ID is **2190379221862267**; the legacy Instagram app ID/secret are different credentials. Local implementation is tested; deployment and actual new authorization remain pending.
+
+### Dashboard and server steps
+
+1. In **API setup with Unified login**, create/select the Instagram-compatible configuration. For HIVE, keep required `instagram_basic` and `instagram_manage_messages`, plus `instagram_manage_comments`. Remove optional publishing/ads permissions if editable; skip sharing an ad account during login. Choose the displayed non-expiring SUAT option if available; tokens remain revocable. This configuration authorizes profile/media access, comment management and messaging/private replies.
+2. Register the exact redirect URL **https://hive.andresmakes.net/api/social/instagram/callback**. This route exists in the new code and must be deployed before following the login URL. It is separate from the webhook callback. For a future domain, derive it from the new HIVE_PUBLIC_ORIGIN.
+3. Supply the **parent Meta app secret** privately from **App settings → Basic**, not the Instagram sub-app secret. Configure these backend-only fields together in the mode-600 server.env, keeping all existing fields and credentials:
+
+   ```dotenv
+   HIVE_META_APP_ID=2190379221862267
+   HIVE_META_LOGIN_CONFIG_ID=1454604820068937
+   HIVE_META_UNIFIED_APP_SECRET=<private parent Meta app secret>
+   HIVE_SOCIAL_SEND_ENABLED=false
+   ```
+
+   Keep the existing private HIVE_META_VERIFY_TOKEN. Restart/deploy through the maintained runbook, retaining rollback and global pause. Before any login, configure the HTTPS proxy to omit the query string from logs for the OAuth callback; authorization codes are short-lived credentials. Do not log response bodies, tokens or app secrets. No remote configuration/deployment was performed as part of local implementation.
+4. Open **Social → Connect with Unified Login**. Start here rather than using a copied dashboard URL, because the app adds the required browser-bound state. Log in with Instagram or Facebook, select the portfolio containing **hive.purdue**, share that account and approve the configured permissions. Allow access to messages if prompted. The OAuth callback discovers HIVE through `/me/assigned_instagram_accounts`, gets `/me?fields=client_business_id`, subscribes HIVE to comments, verifies the subscription belongs to the parent app, and stores the credential. No message is sent.
+5. Configure the **Instagram object on the parent Meta app** with **https://hive.andresmakes.net/api/webhooks/instagram/unified**, the existing private verify token and the `comments` field. Leave client-certificate attachment off. Legacy subscriptions do not carry over; the server installs and verifies the new account subscription during onboarding.
+6. Check connection and repeat an actual new comment test. Comment access stays **unverified** until a recent post returns a real comment record. A successful empty response no longer counts as verified. Confirm an authentic event reaches the new callback; locally signed payloads alone do not establish that. Required app publication/access gates remain separate and are not bypassed by migration. Keep both delivery controls off until a separately approved live-send test.
+
+### Implementation and rollback
+
+`server/social/unified.ts` owns OAuth state, code exchange, fixed-account discovery and private atomic token storage. `instagram-unified.json` (mode 600) stores token, parent app/configuration IDs, assigned Instagram ID, business ID and connection time; protected adjacent backups preserve prior credentials on reconnect. None of this enters public display JSON. Tokens/errors are never returned to browser code. The login status API contains only readiness and public callback URLs. All API requests use Authorization headers; the documented server-to-server code exchange includes the secret/code parameters and must never be logged.
+
+The Social client uses graph.facebook.com with explicit assigned account IDs when this credential exists. `/me` represents the system user and is used only for onboarding discovery. The TV media worker retains its original ig_token and Instagram Login refresh ownership; the SUAT never enters that refresh path. This is a migration of Social automation, not the working TV feed.
+
+The worker skips inbox events and queued actions from before the new connection, even if both login paths share the same account ID. Rules remain stored; inspect media identifiers under the new authorization before enabling anything. Reconnection is rejected unless globally paused and server-disabled. A changed configuration or corrupt saved credential fails closed; reconnect remains available from Social. To roll back, stop delivery/API, preserve the unified credential privately, restore the known-good build/configuration and restart with delivery off; do not delete legacy credentials or subscriptions until new comment reads and actual webhook delivery are verified.
+
+Primary sources fetched on 2026-11-02: [migration guide](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/migration-guide.md), [getting started](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/get-started.md), [authentication](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/authentication.md), [permissions](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/permissions.md). Meta documents no retirement date for existing Instagram Login integrations. This migration is not evidence that legacy status caused HIVE's empty reads.

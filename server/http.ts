@@ -1,6 +1,7 @@
 import { SocialStore } from './social/store.ts';
 import { InstagramClient } from './social/meta.ts';
 import { SocialService, validSignature, parseEvents } from './social/service.ts';
+import { UnifiedLogin, CALLBACK, UNIFIED_WEBHOOK, readUnified } from './social/unified.ts';
 import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -79,6 +80,7 @@ export function createDisplayServer(config: ServerConfig, feed: Feed | null, dis
   const socialStore = new SocialStore(config.stateDir, now);
   const instagram = new InstagramClient(config.social || { accountId: '', appSecret: '', verifyToken: '', sendsAllowed: false, version: 'v26.0' }, config.stateDir);
   const social = new SocialService(socialStore, instagram);
+  const unified = config.unified && config.publicOrigin ? new UnifiedLogin(config.unified, config.publicOrigin, config.stateDir, instagram.config.version, fetch, now) : null;
   const adminConfigured = config.adminKey.length >= 12;
 
   function json(res: ServerResponse, code: number, body: object) {
@@ -147,9 +149,31 @@ export function createDisplayServer(config: ServerConfig, feed: Feed | null, dis
       if (!req.headers.host || !allowedHosts.has(req.headers.host)) return json(res, 403, { error: 'host_not_allowed' });
       const path = new URL(req.url || '/', 'http://local.invalid').pathname;
       if (path === '/healthz' && req.method === 'GET') return json(res, 200, { ok: true });
-      if (path === '/api/webhooks/instagram') {
+      if (path === CALLBACK && req.method === 'GET') {
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('Referrer-Policy', 'no-referrer');
+        res.setHeader('Set-Cookie', `hive_instagram_oauth=; Path=${CALLBACK}; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
+        let result = 'failed';
+        try {
+          if (!unified) throw new ApiError(503, 'instagram_unified_not_configured');
+          const query = new URL(req.url!, 'http://local.invalid').searchParams;
+          unified.consume(query.get('state') || '', req.headers.cookie);
+          if (query.has('error')) result = 'cancelled';
+          else {
+            if (instagram.config.sendsAllowed || !socialStore.snapshot().paused) throw new ApiError(409, 'pause_delivery_before_connecting');
+            await unified.finish(query.get('code') || ''); result = 'connected';
+          }
+        } catch (e) { result = e instanceof ApiError ? e.message : 'instagram_unified_setup_failed'; }
+        // Fixed same-origin destination. No code/token or upstream error goes to the UI.
+        res.writeHead(303, { Location: '/admin/social?instagram=' + encodeURIComponent(result) }); return res.end();
+      }
+      if (path === '/api/webhooks/instagram' || path === UNIFIED_WEBHOOK) {
         const settings = instagram.config;
-        if (!settings.accountId || !settings.verifyToken || !settings.appSecret) return json(res, 503, { error: 'webhook_not_configured' });
+        const isUnified = path === UNIFIED_WEBHOOK;
+        const credential = isUnified ? readUnified(config.stateDir, config.unified) : null;
+        const secret = isUnified ? config.unified?.appSecret : settings.appSecret;
+        const accountId = isUnified ? credential?.accountId : settings.webhookAccountId || settings.accountId;
+        if (!settings.verifyToken || !secret || (!isUnified && !accountId)) return json(res, 503, { error: 'webhook_not_configured' });
         if (req.method === 'GET') {
           const query = new URL(req.url!, 'http://local.invalid').searchParams;
           if (query.get('hub.mode') !== 'subscribe' || !equalSecret(query.get('hub.verify_token') || '', settings.verifyToken)) return json(res, 403, { error: 'verification_failed' });
@@ -159,10 +183,13 @@ export function createDisplayServer(config: ServerConfig, feed: Feed | null, dis
         }
         if (req.method !== 'POST') return json(res, 405, { error: 'method_not_allowed' });
         const raw = await readBody(req, 256*1024);
-        if (!validSignature(raw, typeof req.headers['x-hub-signature-256'] === 'string' ? req.headers['x-hub-signature-256'] : undefined, settings.appSecret)) return json(res, 403, { error: 'invalid_signature' });
+        if (!validSignature(raw, typeof req.headers['x-hub-signature-256'] === 'string' ? req.headers['x-hub-signature-256'] : undefined, secret)) return json(res, 403, { error: 'invalid_signature' });
         let payload: unknown;
         try { payload = JSON.parse(raw.toString('utf8')); } catch { throw new ApiError(400, 'invalid_json'); }
-        socialStore.ingest(parseEvents(payload, settings.webhookAccountId || settings.accountId, now()));
+        if (!accountId) return json(res, 503, { error: 'instagram_account_not_connected' });
+        const events = parseEvents(payload, accountId, now());
+        // Retain the old callback during migration, but don't process old authorization traffic.
+        if (isUnified || !instagram.unified()) socialStore.ingest(events);
         return json(res, 200, { ok: true });
       }
       if (path.startsWith('/api/')) {
@@ -180,6 +207,18 @@ export function createDisplayServer(config: ServerConfig, feed: Feed | null, dis
             return json(res, 200, { ok: true });
           }
           if (path.startsWith('/api/admin/social/')) {
+            if (path === '/api/admin/social/login' && req.method === 'GET') {
+              let connected = false;
+              try { connected = !!instagram.unified(); } catch { /* Reconnection must remain available for invalid/reconfigured credentials. */ }
+              return json(res, 200, { configured: !!unified, connected, redirectUrl: config.publicOrigin ? config.publicOrigin + CALLBACK : null, webhookUrl: config.publicOrigin ? config.publicOrigin + UNIFIED_WEBHOOK : null });
+            }
+            if (path === '/api/admin/social/login' && req.method === 'POST') {
+              if (!unified) throw new ApiError(503, 'instagram_unified_not_configured');
+              if (instagram.config.sendsAllowed || !socialStore.snapshot().paused) throw new ApiError(409, 'pause_delivery_before_connecting');
+              const login = unified.start();
+              res.setHeader('Set-Cookie', `hive_instagram_oauth=${login.state}; Path=${CALLBACK}; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
+              return json(res, 200, { url: login.url });
+            }
             if (path === '/api/admin/social/state' && req.method === 'GET') return json(res, 200, socialStore.snapshot());
             if (path === '/api/admin/social/connection' && req.method === 'GET') return json(res, 200, await instagram.connection(config.publicOrigin));
             if (path === '/api/admin/social/media' && req.method === 'GET') return json(res, 200, { media: await instagram.media() });

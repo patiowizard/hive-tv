@@ -41,18 +41,21 @@ export class SocialService {
       db.prepare('UPDATE config SET worker=? WHERE id=1').run(now);
       if (now-this.lastPruneAt > 3600_000) { s.prune(); this.lastPruneAt=now; }
       // Draft-only installations never query comment data or make send calls.
-      if (!this.client.config.sendsAllowed || s.snapshot().paused || !this.client.config.accountId || !this.client.config.appSecret || !this.client.config.verifyToken) return;
-      const me = await this.client.call('me?fields=id,user_id,username');
-      if (me.id !== this.client.config.accountId || (this.client.config.webhookAccountId && ![me.id,me.user_id].includes(this.client.config.webhookAccountId))) return;
+      if (!this.client.config.sendsAllowed || s.snapshot().paused || !this.client.accountId() || !this.client.webhookSecret() || !this.client.config.verifyToken) return;
+      const me = await this.client.identity();
+      if (me.id !== this.client.accountId() || ![me.id,me.user_id].includes(this.client.webhookAccountId())) return;
       for (const row of db.prepare("SELECT * FROM inbox WHERE status='pending' AND next_at<=? ORDER BY received LIMIT 10").all(now) as any[]) {
         if (this.stopped || s.snapshot().paused) break;
         const original: CommentEvent = JSON.parse(row.body);
+        if (original.accountId !== this.client.webhookAccountId() || original.createdAt < (this.client.unified()?.connectedAt || 0)) {
+          db.prepare("UPDATE inbox SET status='done' WHERE id=?").run(row.id); continue;
+        }
         try {
           const current = await this.client.comment(original.id);
           const createdAt = Date.parse(current.timestamp);
           const e = { ...original, text: String(current.text || ''), authorId: String(current.from?.id || ''), createdAt };
           let reason = '';
-          if (current.parent_id || (me.username && current.from?.username === me.username) || e.authorId === this.client.config.accountId || e.authorId !== original.authorId) reason = 'Reply or account mismatch';
+          if (current.parent_id || (me.username && current.from?.username === me.username) || e.authorId === me.id || e.authorId !== original.authorId) reason = 'Reply or account mismatch';
           else if (!Number.isFinite(createdAt) || now-createdAt >= WEEK || createdAt > now+60000) reason = 'Comment outside eligibility window';
           else if (String(current.media?.id || current.media || '') !== original.mediaId || !await this.client.ownedMedia(e.mediaId)) reason = 'Media ownership could not be verified';
           const rule = reason ? undefined : s.choose(e);
@@ -80,8 +83,8 @@ export class SocialService {
         if (this.stopped || s.snapshot().paused) break;
         const payload = JSON.parse(a.payload), e: CommentEvent = payload.event;
         const rule = s.rules().find(r => r.id === a.rule_id);
-        if (!rule?.enabled || rule.updatedAt !== payload.ruleUpdated || now-e.createdAt >= WEEK || (rule.endsAt && now>=rule.endsAt)) {
-          db.prepare("UPDATE actions SET status='skipped',reason='Rule changed, paused or eligibility expired' WHERE id=?").run(a.id); continue;
+        if (e.accountId !== this.client.webhookAccountId() || e.createdAt < (this.client.unified()?.connectedAt || 0) || !rule?.enabled || rule.updatedAt !== payload.ruleUpdated || now-e.createdAt >= WEEK || (rule.endsAt && now>=rule.endsAt)) {
+          db.prepare("UPDATE actions SET status='skipped',reason='Rule, account connection or eligibility changed' WHERE id=?").run(a.id); continue;
         }
         if (a.kind === 'public') {
           const dm = db.prepare("SELECT status FROM actions WHERE comment_id=? AND kind='private'").get(a.comment_id) as any;

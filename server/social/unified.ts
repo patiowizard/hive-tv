@@ -1,0 +1,81 @@
+import { randomBytes } from 'node:crypto';
+import { readFileSync, statSync, mkdirSync, writeFileSync, renameSync, copyFileSync, chmodSync } from 'node:fs';
+import { join } from 'node:path';
+import { ApiError } from '../player.ts';
+
+export interface UnifiedConfig { appId: string; configId: string; appSecret: string; }
+export interface UnifiedCredential { token: string; accountId: string; username: string; businessId: string; configId: string; appId: string; connectedAt: number; }
+export const CALLBACK = '/api/social/instagram/callback';
+export const UNIFIED_WEBHOOK = '/api/webhooks/instagram/unified';
+const FILE = 'instagram-unified.json';
+export function readUnified(dir: string, config?: UnifiedConfig): UnifiedCredential | null {
+  if (!config) return null;
+  const file = join(dir, FILE);
+  try {
+    if (statSync(file).mode & 0o077) throw new Error('Unsafe Unified Login credential permissions');
+    const c = JSON.parse(readFileSync(file, 'utf8')) as UnifiedCredential;
+    if (typeof c.token !== 'string' || !c.token || !/^\d+$/.test(c.accountId) || !/^\d+$/.test(c.businessId) || !Number.isSafeInteger(c.connectedAt) || c.connectedAt < 0 || c.username !== 'hive.purdue' || c.appId !== config.appId || c.configId !== config.configId) throw new Error('Unified Login credential does not match configuration');
+    return c;
+  } catch (e) { if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null; throw new Error('Unified Login credential unavailable; reconnect Instagram'); }
+}
+
+export class UnifiedLogin {
+  config: UnifiedConfig; origin: string; dir: string; version: string; request: typeof fetch; now: () => number;
+  pending = new Map<string, number>();
+  constructor(config: UnifiedConfig, origin: string, dir: string, version: string, request = fetch, now = Date.now) {
+    this.config = config; this.origin = origin; this.dir = dir; this.version = version; this.request = request; this.now = now;
+  }
+  start() {
+    for (const [key, expires] of this.pending) if (expires <= this.now()) this.pending.delete(key);
+    if (this.pending.size >= 20) throw new ApiError(429, 'too_many_login_attempts');
+    const state = randomBytes(32).toString('base64url'); this.pending.set(state, this.now() + 10 * 60_000);
+    const url = new URL('https://www.facebook.com/dialog/oauth');
+    url.search = new URLSearchParams({ client_id: this.config.appId, config_id: this.config.configId, redirect_uri: this.origin + CALLBACK, response_type: 'code', prompt: 'login', state }).toString();
+    return { url: url.href, state };
+  }
+  consume(state: string, cookie: string | undefined) {
+    const browser = cookie?.split(';').map(x => x.trim()).find(x => x.startsWith('hive_instagram_oauth='))?.slice('hive_instagram_oauth='.length);
+    if (!state || browser !== state) throw new ApiError(400, 'instagram_login_state_invalid');
+    const expires = this.pending.get(state); this.pending.delete(state);
+    if (!expires || expires <= this.now()) throw new ApiError(400, 'instagram_login_expired');
+  }
+  async finish(code: string) {
+    if (!code || code.length > 8192) throw new ApiError(400, 'instagram_login_code_missing');
+    // Server-to-server only. Never return upstream errors: they may echo credentials.
+    const exchange = new URL(`https://graph.facebook.com/${this.version}/oauth/access_token`);
+    exchange.search = new URLSearchParams({ client_id: this.config.appId, client_secret: this.config.appSecret, code, redirect_uri: this.origin + CALLBACK }).toString();
+    let token: string;
+    try {
+      const r = await this.request(exchange, { signal: AbortSignal.timeout(15000) }); const d = await r.json();
+      if (!r.ok || typeof d.access_token !== 'string' || !d.access_token) throw 0;
+      token = d.access_token;
+    } catch { throw new ApiError(502, 'instagram_code_exchange_failed'); }
+    const call = async (path: string, body?: object): Promise<any> => {
+      try {
+        const r = await this.request(`https://graph.facebook.com/${this.version}/${path}`, { method: body ? 'POST' : 'GET', headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(15000) });
+        const d = await r.json(); if (!r.ok || d.error) throw 0; return d;
+      } catch { throw new ApiError(502, 'instagram_unified_setup_failed'); }
+    };
+    const business = await call('me?fields=client_business_id');
+    if (!/^\d+$/.test(String(business.client_business_id || ''))) throw new ApiError(400, 'instagram_business_missing');
+    let account: any;
+    let after = '';
+    for (let page = 0; page < 10; page++) {
+      const d = await call('me/assigned_instagram_accounts?fields=id,username&limit=100' + (after ? '&after=' + encodeURIComponent(after) : ''));
+      account = d.data?.find((a: any) => a.username === 'hive.purdue' && /^\d+$/.test(String(a.id)));
+      if (account || !d.paging?.next || !d.paging?.cursors?.after) break;
+      after = d.paging.cursors.after;
+    }
+    if (!account) throw new ApiError(400, 'hive_instagram_account_not_shared');
+    // Separate subscription: the legacy Instagram Login subscription does not migrate.
+    const subscribed = await call(`${account.id}/subscribed_apps`, { subscribed_fields: 'comments' });
+    if (subscribed.success !== true) throw new ApiError(502, 'instagram_subscription_failed');
+    const verified = await call(`${account.id}/subscribed_apps`);
+    if (!verified.data?.some((a: any) => String(a.id) === this.config.appId && a.subscribed_fields?.includes('comments'))) throw new ApiError(502, 'instagram_subscription_unverified');
+    const credential: UnifiedCredential = { token, accountId: String(account.id), username: account.username, businessId: String(business.client_business_id), appId: this.config.appId, configId: this.config.configId, connectedAt: this.now() };
+    mkdirSync(this.dir, { recursive: true, mode: 0o700 }); const file = join(this.dir, FILE);
+    try { const backup = file + '.bak-' + randomBytes(8).toString('hex'); copyFileSync(file, backup); chmodSync(backup, 0o600); } catch (e) { if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e; }
+    const tmp = file + '.' + randomBytes(8).toString('hex') + '.tmp';
+    writeFileSync(tmp, JSON.stringify(credential), { mode: 0o600, flag: 'wx' }); chmodSync(tmp, 0o600); renameSync(tmp, file);
+  }
+}
