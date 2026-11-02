@@ -224,3 +224,12 @@ HTTPS health/display/admin/player/public-feed routes pass, anonymous login-readi
 The HIVE proxy host now excludes both OAuth callback and both webhook paths from access/error logging, preventing authorization-code and verification-token query retention. Other routing, certificate, ports and domains are unchanged. Nginx validation/reloads passed; private probes were absent from retained proxy logs. Raw proxy logs will not diagnose delivery on these excluded routes; use Meta delivery results and the protected inbox instead.
 
 Only healthy HIVE-TV and stopped HIVE-TV-backup-2026-11-02 remain; removed superseded stopped container 5ceec5617ee9. The maintained deployment guide owns backup paths, image and rollback details. No Git push, Meta publication or live-send activation was performed.
+
+
+### First post-login audit — 2026-11-02
+
+User reported returning from Meta and requested tests. A fresh deployed audit found no instagram-unified.json, so Social still used the legacy credential. No new authorization is claimed. The container had not restarted; its restart count remained zero. Legacy comment visibility remained unverified, the inbox empty, and both send controls off. Requested the sanitized message shown after the redirect to distinguish state, exchange, discovery and subscription failures; no callback code/token was requested.
+
+The parent app subscription API returned an empty list. Following Meta's setup ordering (app callback before account notifications), attempted to register the deployed Unified Instagram callback for comments using the private app access credential and existing verify token. Meta returned HTTP200 success=true, but immediate GET read-back still returned an empty list. Registration is therefore accepted but not independently confirmed, and is not a demonstrated fix for the failed onboarding. The empty before-state is backed up privately at meta-subscriptions-before-unified-20261102.json beneath the protected state directory. No app publication or message sending was performed.
+
+The shared T3 browser had no existing user tab/session; an own read-only Social tab showed the admin sign-in page and was closed. It could not recover the notice from the user's browser. Next: inspect the user's returned notice before selecting the corrective action or requesting another authorization attempt.
