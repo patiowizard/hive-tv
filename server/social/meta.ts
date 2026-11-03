@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { SocialConnection } from '../../src/data/automation.ts';
+import type { LinkButton } from '../../src/data/automation.ts';
+import { instagramMessage } from '../../src/lib/automation.ts';
 import { readUnified, UNIFIED_WEBHOOK } from './unified.ts';
 import type { UnifiedConfig } from './unified.ts';
 
@@ -61,7 +63,7 @@ export class InstagramClient {
   }
   async ownedMedia(id: string) { const data = await this.call(`${id}?fields=id,owner`); return String(data.owner?.id || data.owner || '') === this.accountId(); }
   async comment(id: string) { return this.call(`${id}?fields=id,text,from,timestamp,parent_id,media`); }
-  async send(kind: string, commentId: string, message: string) {
-    return kind === 'private' ? this.call(`${this.accountId()}/messages`, { recipient: { comment_id: commentId }, message: { text: message } }) : this.call(`${commentId}/replies`, { message });
+  async send(kind: string, commentId: string, message: string, button?: LinkButton) {
+    return kind === 'private' ? this.call(`${this.accountId()}/messages`, { recipient: { comment_id: commentId }, message: instagramMessage(message, button) }) : this.call(`${commentId}/replies`, { message });
   }
 }

@@ -25,6 +25,7 @@ export async function adminRequest<T>(path: string, init: RequestInit = {}): Pro
       invalid_keywords: 'Add 1–20 keywords or phrases, up to 80 characters each.',
       https_link_required: 'Use a complete HTTPS link without a username or password.',
       message_too_long: 'The combined private message and link must be under 1,000 characters.',
+      invalid_button_message: 'A button needs an HTTPS link, a 1–20 character label and message text under 640 characters.',
       invalid_dates: 'Choose valid dates with the end after the start.',
       rule_not_found: 'This rule no longer exists. Reload Social.',
     };

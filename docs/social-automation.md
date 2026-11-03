@@ -145,17 +145,22 @@ New automations start **Off** so saving a draft never activates it. Turn a revie
 
 Rules target one owned post/Reel. Keywords and phrases match case-insensitively with Unicode-aware boundaries. Draft previews include disabled rules and never send. Actual delivery also checks activation time, dates, account/media ownership, top-level comment status and HIVE self-comments. One private message per commenter per rule is the product default, in addition to Meta's one private reply per comment.
 
-The first message is plain text plus an optional HTTPS URL. Public acknowledgment waits for confirmed private-message success. There are no button templates, automated follow-up conversations, Live handling, publishing or scheduling in this release.
+The default first message is plain text plus an optional HTTPS URL. Local source also supports an opt-in URL-button test; existing rules remain text links unless deliberately changed. Public acknowledgment waits for confirmed private-message success in either format. Automated follow-up conversations, Live handling, publishing and scheduling remain outside this release.
 
-### Link buttons in private replies — research 2026-11-02
+### Optional URL button — implementation 2026-11-03 (not deployed or live-tested)
 
-Asked whether the long form URL could become a button such as **Test Drive Signup**. Not implemented; sending is unchanged. Primary Meta documentation checked on 2026-11-02 (Markdown endpoints):
+The user asked to work on getting the button working after the successful text-link test. Local source now has **Show link as a button (test)** and an editable label (default preview: **Test Drive Signup**). Existing rules omit/empty `buttonLabel` and retain the exact text-link behavior. A button needs an HTTPS URL without embedded credentials, a label of 1–20 characters and message text at most 640 characters. The editor and saved-rule simulation show the button separately from the text.
 
-- [Private Replies](https://developers.facebook.com/documentation/instagram-platform/private-replies.md), covering Unified Login (`graph.facebook.com`, Business Integration System User token), shows only `recipient.comment_id` with `message.text`. The [Instagram Messaging private replies](https://developers.facebook.com/documentation/business-messaging/instagram-messaging/features/private-replies.md) page likewise shows text only.
-- The [button template](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/messaging-api/button-template.md) addresses `recipient.id` (an IGSID inside an open conversation), uses `graph.instagram.com`, expects `messages`/`messaging_postbacks` subscriptions and limits text to 640 characters.
-- Only the Facebook Page [Messenger private replies](https://developers.facebook.com/documentation/business-messaging/messenger-platform/discovery/private-replies.md) page says all Send API message types work, with a button-template example. It covers Page posts, not Instagram comments.
+The worker snapshots text and `{title,url}` in the private action, then sends one `recipient.comment_id` message with `message.attachment.type=template`, `template_type=button`, the original message text and a single `web_url` button. Public replies stay text-only and follow confirmed private delivery. A rejection or uncertain result never triggers a text fallback or second message; the normal unknown/retry/deduplication controls remain. Old queued text actions remain valid, and omitted labels from older clients preserve a previously saved label; an explicit empty label switches back to text links. No credential, subscription, route or permission change is required by this implementation.
 
-No primary source documents a template attachment on an Instagram `comment_id` private reply under Unified Login, and the one allowed private reply per comment makes a failed experiment costly. Revisit only if Meta documents it, then add an opt-in label with an explicit text fallback and approve a separate live test. Instagram already makes a plain URL tappable. A shorter link (for example a forms.gle share link) shortens the message without API changes.
+Meta's primary documentation establishes the two payload parts separately, but does not confirm their combination for this connection:
+
+- [Private Replies](https://developers.facebook.com/documentation/instagram-platform/private-replies.md) documents Unified Login on Facebook Graph, `recipient.comment_id`, and a single message; its example is text.
+- [Button template](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/messaging-api/button-template.md) documents the template, `web_url` button and 640-character text limit, using a recipient IGSID in its example.
+
+The implementation combines those formats as an explicit experiment, not a claim that Instagram has accepted it. Mock transport/worker tests establish only our request format, sequencing and failure behavior. A real fresh-comment test must establish API acceptance and visible Instagram rendering before enabling buttons for an audience. Do not infer success from a local preview or HTTP mock.
+
+Prepared test for separate approval: same post/form/message, keyword **drivebutton**, label **Test Drive Signup**, optional original public acknowledgment. Use a separate short-lived test rule so the live **drive** rule stays unchanged; do not clear deduplication or resend an already-used comment. Verify the received button opens the supplied Google Form, then disable the test rule. Keep the live text rule and its current delivery controls unchanged unless the user requests otherwise.
 
 Private replies expire seven days after the comment. Further messaging requires a recipient response and its 24-hour window; this release does not implement it. [Meta's limits](https://developers.facebook.com/documentation/instagram-platform/private-replies.md).
 

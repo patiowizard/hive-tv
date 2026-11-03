@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { ApiError } from '../player.ts';
 import type { AutomationRule, CommentEvent, SocialSnapshot } from '../../src/data/automation.ts';
-import { matches, privateMessage } from '../../src/lib/automation.ts';
+import { matches, privateMessage, privateButton } from '../../src/lib/automation.ts';
 
 export { matches };
 
@@ -13,14 +13,16 @@ export function validateRule(input: any, previous: AutomationRule | undefined, n
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new ApiError(400, 'invalid_rule');
   const str = (key: string, max: number, required = false) => { const s = input[key]; if (typeof s !== 'string' || s.length > max || (required && !s.trim())) throw new ApiError(400, 'invalid_rule'); return s.trim(); };
   const name = str('name', 100, true), mediaId = str('mediaId', 40, true), privateText = str('privateText', 800, true), link = str('link', 500), publicText = str('publicText', 500);
+  const buttonLabel = input.buttonLabel === undefined ? previous?.buttonLabel || '' : str('buttonLabel', 40);
+  if (buttonLabel && (!link || [...buttonLabel].length > 20 || privateText.length > 640)) throw new ApiError(400, 'invalid_button_message');
   if (!/^\d+$/.test(mediaId) || typeof input.enabled !== 'boolean' || !Number.isInteger(input.priority) || input.priority < 0 || input.priority > 100) throw new ApiError(400, 'invalid_rule');
   if (link) { try { const u = new URL(link); if (u.protocol !== 'https:' || u.username || u.password) throw 0; } catch { throw new ApiError(400, 'https_link_required'); } }
-  if ((privateText + '\n' + link).length > 1000) throw new ApiError(400, 'message_too_long');
+  if (!buttonLabel && (privateText + '\n' + link).length > 1000) throw new ApiError(400, 'message_too_long');
   if (!Array.isArray(input.keywords) || !input.keywords.length || input.keywords.length > 20 || input.keywords.some((k: unknown) => typeof k !== 'string' || !k.trim() || k.length > 80)) throw new ApiError(400, 'invalid_keywords');
   const keywords = [...new Set<string>(input.keywords.map((k: string) => k.trim()))];
   for (const key of ['startsAt', 'endsAt']) if (input[key] !== null && (!Number.isSafeInteger(input[key]) || input[key] < 0)) throw new ApiError(400, 'invalid_dates');
   if (input.startsAt !== null && input.endsAt !== null && input.startsAt >= input.endsAt) throw new ApiError(400, 'invalid_dates');
-  return { id: previous?.id || randomUUID(), name, mediaId, keywords, privateText, link, publicText, enabled: input.enabled, priority: input.priority, startsAt: input.startsAt, endsAt: input.endsAt,
+  return { id: previous?.id || randomUUID(), name, mediaId, keywords, privateText, link, buttonLabel, publicText, enabled: input.enabled, priority: input.priority, startsAt: input.startsAt, endsAt: input.endsAt,
     activatedAt: input.enabled && !previous?.enabled ? now : previous?.activatedAt || now, updatedAt: now };
 }
 export class SocialStore {
@@ -67,13 +69,13 @@ export class SocialStore {
   choose(e: CommentEvent, drafts = false) { return this.rules().find(r => (drafts || r.enabled) && r.mediaId === e.mediaId && (drafts || e.createdAt >= r.activatedAt) && (!r.startsAt || e.createdAt >= r.startsAt) && (!r.endsAt || this.now() < r.endsAt) && matches(e.text,r.keywords)); }
   simulate(mediaId: string, text: string) {
     const rule = this.choose({ id: 'simulation', accountId: '', authorId: '', mediaId, text, createdAt: this.now() }, true);
-    const result = rule ? { matched: true, rule: rule.name, privateText: privateMessage(rule), publicText: rule.publicText } : { matched: false };
+    const result = rule ? { matched: true, rule: rule.name, privateText: privateMessage(rule), button: privateButton(rule), publicText: rule.publicText } : { matched: false };
     this.db.prepare('INSERT INTO simulations(text,reason,created_at) VALUES(?,?,?)').run(text, rule ? `Would match ${rule.name}. Delivery remains subject to activation, pause, eligibility and deduplication.` : 'No matching rule',this.now()); return result;
   }
   queue(e: CommentEvent, r: AutomationRule) {
     if (this.db.prepare("SELECT id FROM actions WHERE rule_id=? AND author_id=? AND kind='private' AND status IN ('queued','sending','sent','unknown')").get(r.id,e.authorId)) return;
     const insert = this.db.prepare('INSERT OR IGNORE INTO actions(comment_id,rule_id,author_id,kind,status,created_at,next_at,payload) VALUES(?,?,?,?,?,?,?,?)');
-    for (const [kind,message] of [['private',privateMessage(r)],['public',r.publicText]]) if (message) insert.run(e.id,r.id,e.authorId,kind!,'queued',this.now(),this.now(),JSON.stringify({event:e,message,ruleUpdated:r.updatedAt}));
+    for (const [kind,message] of [['private',privateMessage(r)],['public',r.publicText]]) if (message) insert.run(e.id,r.id,e.authorId,kind!,'queued',this.now(),this.now(),JSON.stringify({event:e,message,...(kind === 'private' && privateButton(r) ? {button:privateButton(r)} : {}),ruleUpdated:r.updatedAt}));
   }
   prune() {
     const cutoff = this.now()-30*86400_000;

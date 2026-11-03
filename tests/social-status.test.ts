@@ -42,6 +42,10 @@ test('draft checks require a post, keyword and message and reject non-HTTPS or c
   assert.deepEqual(draftIssues(rule({ privateText: 'x'.repeat(800), link: 'https://e.com/' + 'y'.repeat(300) }), 'drive').map(i => i.field), ['message']);
   assert.deepEqual(parseKeywords(' drive,, test drive ,drive'), ['drive', 'test drive']);
   assert.ok(defaultName(['drive'], 'Test drive night is back '.repeat(10)).length <= 100);
+  assert.deepEqual(draftIssues(rule({buttonLabel:'Test Drive Signup'}),'drive'),[]);
+  assert.deepEqual(draftIssues(rule({buttonLabel:'Open',link:''}),'drive').map(i=>i.field),['link']);
+  assert.deepEqual(draftIssues(rule({buttonLabel:'x'.repeat(21)}),'drive').map(i=>i.field),['button']);
+  assert.deepEqual(draftIssues(rule({buttonLabel:'Open',privateText:'x'.repeat(641)}),'drive').map(i=>i.field),['message']);
 });
 
 test('the editor preview is exactly the private message the server queues', async () => {

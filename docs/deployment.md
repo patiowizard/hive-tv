@@ -126,6 +126,8 @@ This section is the maintained migration inventory for the running installation.
 
 ### Change inventory
 
+Optional URL-button source (not yet deployed): rule JSON may carry `buttonLabel` and queued private-action payloads may carry `{title,url}`. Transfer the existing SQLite database intact, including deduplication and queued payloads. Older builds do not understand button snapshots: pause delivery before rollback and cancel/review those queued actions through rule edits before resuming; do not replay them on an older text-only worker. No hostname, credential, webhook, worker or external runtime dependency is added.
+
 Latest-day Slack scrolling runs entirely in the display browser. It adds no hostname, credentials, persisted settings or worker; carry the frontend build to the new server.
 
 | Area | Current installation | Required action on the official HIVE domain/server |

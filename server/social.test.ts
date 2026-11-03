@@ -12,12 +12,80 @@ import { SocialService, parseEvents, validSignature } from './social/service.ts'
 import { parseConfig } from './config.ts';
 import { createDisplayServer } from './http.ts';
 import { createSession } from './session.ts';
+import { instagramMessage, privateButton, privateMessage } from '../src/lib/automation.ts';
 
 const ACCOUNT='123', MEDIA='456', AUTHOR='789';
 const NOW=1_800_000_000_000;
 const event = (id='900') => ({id, accountId:ACCOUNT, mediaId:MEDIA,authorId:AUTHOR,text:'Please send GUIDE!',createdAt:NOW});
 const rule = (patch: object={}) => ({name:'Guide',mediaId:MEDIA,keywords:['guide'],privateText:'Here is the guide.',link:'https://example.com/guide',publicText:'Sent!',enabled:true,priority:0,startsAt:null,endsAt:null,...patch});
 const payload = (account=ACCOUNT) => ({object:'instagram',entry:[{id:account,changes:[{field:'comments',value:{id:'900',from:{id:AUTHOR},media:{id:MEDIA},text:'guide'}}]}]});
+
+test('button rules validate limits, preserve omitted labels on old-client edits and require explicit text-mode removal', async()=>{
+  const f=await fixture();try {
+    const original=f.store.rules()[0]!;
+    for(const patch of [{buttonLabel:'x'.repeat(21)},{buttonLabel:123},{buttonLabel:'Open',link:''},{buttonLabel:'Open',privateText:'x'.repeat(641)}])
+      assert.throws(()=>f.store.save({revision:2,rule:{...original,...patch}}));
+    const saved=f.store.save({revision:2,rule:{...original,buttonLabel:'Sign up'}}).rules[0]!;
+    const {buttonLabel,...oldClientRule}=saved;
+    assert.equal(f.store.save({revision:3,rule:oldClientRule}).rules[0]!.buttonLabel,'Sign up');
+    assert.equal(f.store.save({revision:4,rule:{...saved,buttonLabel:''}}).rules[0]!.buttonLabel,'');
+    assert.deepEqual(instagramMessage('Plain text'),{text:'Plain text'});
+    for(const button of [{title:'Open',url:'http://example.com'},{title:'Open',url:'https://user:pass@example.com'},{title:'',url:'https://example.com'}])
+      assert.throws(()=>instagramMessage('Hello',button));
+  }finally{await f.close();}
+});
+
+test('button queue and simulation use one frozen message with a separate URL, preserving duplicate protection', async()=>{
+  const f=await fixture();try {
+    const r=f.store.save({revision:2,rule:{...f.store.rules()[0]!,buttonLabel:'Sign up'}}).rules[0]!;
+    f.store.queue(event(),r);f.store.queue(event('901'),r);
+    const rows=f.store.db.prepare('SELECT kind,payload FROM actions').all() as any[];
+    assert.equal(rows.length,2);
+    const dm=JSON.parse(rows.find(a=>a.kind==='private').payload);
+    assert.equal(dm.message,privateMessage(r));assert.equal(dm.message,r.privateText);
+    assert.deepEqual(dm.button,privateButton(r));
+    assert.equal(JSON.parse(rows.find(a=>a.kind==='public').payload).button,undefined);
+    const preview=f.store.simulate(MEDIA,'guide');assert.deepEqual(preview.button,dm.button);assert.equal(preview.privateText,dm.message);
+    assert.deepEqual(f.sent,[]);
+  }finally{await f.close();}
+});
+
+test('Unified button transport sends one template to comment_id on Facebook Graph, while text and public replies retain their payloads',async()=>{
+  const f=await fixture();try {
+    const unified={appId:'100',configId:'200',appSecret:'synthetic-parent'};
+    await writeFile(join(f.dir,'instagram-unified.json'),JSON.stringify({token:'synthetic-token',accountId:ACCOUNT,username:'hive.purdue',businessId:'400',appId:'100',configId:'200',connectedAt:123}),{mode:0o600});
+    const requests:{url:string;body:any}[]=[];
+    const request:typeof fetch=async(url,init)=>{assert.equal(new Headers(init?.headers).get('Authorization'),'Bearer synthetic-token');requests.push({url:String(url),body:JSON.parse(String(init?.body))});return new Response(JSON.stringify({message_id:'confirmed'}),{status:200});};
+    const client=new InstagramClient({...f.client.config,unified},f.dir,request);
+    await client.send('private','900','Welcome!',{title:'Test Drive Signup',url:'https://example.com/form'});
+    assert.deepEqual(requests[0],{url:`https://graph.facebook.com/v26.0/${ACCOUNT}/messages`,body:{recipient:{comment_id:'900'},message:{attachment:{type:'template',payload:{template_type:'button',text:'Welcome!',buttons:[{type:'web_url',title:'Test Drive Signup',url:'https://example.com/form'}]}}}}});
+    await client.send('private','901','Original text\nhttps://example.com/form');
+    assert.deepEqual(requests[1]!.body.message,{text:'Original text\nhttps://example.com/form'});
+    await client.send('public','900','Sent!');assert.deepEqual(requests[2]!.body,{message:'Sent!'});
+    assert.equal(requests.length,3);
+  }finally{await f.close();}
+});
+
+test('worker passes the frozen button only to the DM and acknowledges only after confirmation',async()=>{
+  const f=await fixture();try {
+    f.store.save({revision:2,rule:{...f.store.rules()[0]!,buttonLabel:'Sign up'}});
+    const sent:any[]=[];f.client.send=async(kind,id,message,button)=>{sent.push({kind,id,message,button});return {id:'confirmed'};};
+    f.store.ingest([event()]);await f.service.tick();
+    assert.deepEqual(sent.map(s=>s.kind),['private','public']);assert.equal(sent[0].button.title,'Sign up');assert.equal(sent[1].button,undefined);
+    assert.equal(f.store.snapshot().activity.filter(a=>a.status==='sent').length,2);
+  }finally{await f.close();}
+});
+
+test('rejected or uncertain button sends never fall back to a second message or post a public acknowledgment',async()=>{
+  for(const failure of [new MetaError(400,100),new Error('timeout')]) {
+    const f=await fixture();try {
+      f.store.save({revision:2,rule:{...f.store.rules()[0]!,buttonLabel:'Sign up'}});
+      let calls=0;f.client.send=async()=>{calls++;throw failure;};f.store.ingest([event()]);await f.service.tick();await f.service.tick();
+      assert.equal(calls,1);assert.equal(f.store.snapshot().activity.find(a=>a.kind==='public')!.status,'skipped');
+      assert.equal(f.store.snapshot().activity.find(a=>a.kind==='private')!.status,failure instanceof MetaError?'failed':'unknown');
+    }finally{await f.close();}
+  }
+});
 async function fixture(sendsAllowed=true) {
   const dir=await mkdtemp(join(tmpdir(),'hive-social-'));let now=NOW;
   const store=new SocialStore(dir,()=>now); const sent: string[]=[];

@@ -28,9 +28,9 @@ export function ruleStatus(rule: AutomationRule, now: number, live: boolean): Ru
 
 export const parseKeywords = (text: string) => [...new Set(text.split(',').map(k => k.trim()).filter(Boolean))];
 
-export interface DraftIssue { field: 'post' | 'keywords' | 'message' | 'link' | 'public' | 'name'; text: string }
+export interface DraftIssue { field: 'post' | 'keywords' | 'message' | 'link' | 'button' | 'public' | 'name'; text: string }
 /** Friendly early feedback. The server still validates every save. */
-export function draftIssues(rule: Pick<AutomationRule, 'mediaId' | 'privateText' | 'link' | 'publicText' | 'name'>, keywordText: string): DraftIssue[] {
+export function draftIssues(rule: Pick<AutomationRule, 'mediaId' | 'privateText' | 'link' | 'buttonLabel' | 'publicText' | 'name'>, keywordText: string): DraftIssue[] {
   const issues: DraftIssue[] = [], keywords = parseKeywords(keywordText);
   if (!/^\d{1,40}$/.test(rule.mediaId.trim())) issues.push({ field: 'post', text: 'Choose the post this automation watches.' });
   if (!keywords.length) issues.push({ field: 'keywords', text: 'Add the word people will comment.' });
@@ -42,7 +42,11 @@ export function draftIssues(rule: Pick<AutomationRule, 'mediaId' | 'privateText'
     try { const url = new URL(link); ok = url.protocol === 'https:' && !url.username && !url.password; } catch { /* reported below */ }
     if (!ok) issues.push({ field: 'link', text: 'Use a full link that starts with https://' });
   }
-  if ((rule.privateText.trim() + '\n' + link).length > 1000) issues.push({ field: 'message', text: 'The message and link together must stay under 1,000 characters.' });
+  if (rule.buttonLabel) {
+    if (!rule.buttonLabel.trim() || [...rule.buttonLabel.trim()].length > 20) issues.push({ field: 'button', text: 'Use a button label of 1–20 characters.' });
+    if (!link) issues.push({ field: 'link', text: 'Add the HTTPS link the button opens.' });
+    if (rule.privateText.trim().length > 640) issues.push({ field: 'message', text: 'Button messages must stay under 640 characters.' });
+  } else if ((rule.privateText.trim() + '\n' + link).length > 1000) issues.push({ field: 'message', text: 'The message and link together must stay under 1,000 characters.' });
   if (rule.publicText.length > 500) issues.push({ field: 'public', text: 'Keep the public reply under 500 characters.' });
   if (rule.name.length > 100) issues.push({ field: 'name', text: 'Keep the name under 100 characters.' });
   return issues;

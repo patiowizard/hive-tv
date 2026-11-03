@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import type { AutomationRule, SocialConnection, SocialSnapshot } from '../data/automation.ts';
+import type { AutomationRule, LinkButton, SocialConnection, SocialSnapshot } from '../data/automation.ts';
 import { matches, privateMessage } from '../lib/automation.ts';
 import { AdminError, adminRequest, jsonRequest } from './api.ts';
 import { activityView, defaultName, deliveryStatus, draftIssues, isUnmatched, mediaKind, parseKeywords, ruleStatus, when } from './social-status.ts';
@@ -35,6 +35,7 @@ export default function SocialPanel({ active, onUnauthorized }: { active: boolea
   const [media,setMedia] = useState<Media[]|null>(null);
   const [mediaState,setMediaState] = useState<'idle'|'loading'|'error'>('idle');
   const [draft,setDraft] = useState<AutomationRule>(blank);
+  const [buttonMode,setButtonMode] = useState(false);
   const [original,setOriginal] = useState('');
   const [keywords,setKeywords] = useState('');
   const [editing,setEditing] = useState(false);
@@ -52,7 +53,7 @@ export default function SocialPanel({ active, onUnauthorized }: { active: boolea
   const [activityLimit,setActivityLimit] = useState(8);
   const [testText,setTestText] = useState('');
   const [testMedia,setTestMedia] = useState('');
-  const [result,setResult] = useState<{matched: boolean; rule?: string; privateText?: string; publicText?: string}|null>(null);
+  const [result,setResult] = useState<{matched: boolean; rule?: string; privateText?: string; button?: LinkButton; publicText?: string}|null>(null);
   const [now,setNow] = useState(Date.now());
   const generation = useRef(0);
   const editorRef = useRef<HTMLFormElement>(null);
@@ -97,12 +98,14 @@ export default function SocialPanel({ active, onUnauthorized }: { active: boolea
   function edit(rule: AutomationRule) {
     const words = rule.keywords.join(', ');
     setDraft({...rule});setKeywords(words);setOriginal(fingerprint(rule,words));setRevision(state!.revision);setConflict(false);
+    setButtonMode(!!rule.buttonLabel);
     setEditing(true);setShowIssues(false);setManualPost(false);setPostFilter('');setTryText('');setMessage('');setError('');
     requestAnimationFrame(() => editorRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
   }
   const patch = (p: Partial<AutomationRule>) => setDraft(d => ({...d,...p}));
   const mediaById = useMemo(() => new Map((media || []).map(m => [m.id,m])), [media]);
   const issues = draftIssues(draft, keywords);
+  if (buttonMode && !draft.buttonLabel?.trim()) issues.push({field:'button',text:'Add the label people will tap.'});
   const issue = (field: string) => showIssues ? issues.find(i => i.field===field)?.text : undefined;
 
   async function save(e: FormEvent) {
@@ -201,10 +204,12 @@ export default function SocialPanel({ active, onUnauthorized }: { active: boolea
 
             <fieldset className="social-step">
               <legend>What should the private message say?</legend>
-              <label className="social-field">Message<textarea rows={3} maxLength={800} value={draft.privateText} aria-invalid={!!issue('message')} onChange={e=>patch({privateText:e.target.value})}/></label>
+              <label className="social-field">Message<textarea rows={3} maxLength={draft.buttonLabel ? 640 : 800} value={draft.privateText} aria-invalid={!!issue('message')} onChange={e=>patch({privateText:e.target.value})}/></label>
               {issue('message') && <p className="social-issue">{issue('message')}</p>}
               <label className="social-field"><span>Link <span className="social-optional">optional</span></span><input type="url" inputMode="url" maxLength={500} placeholder="https://" value={draft.link} aria-invalid={!!issue('link')} onChange={e=>patch({link:e.target.value})}/></label>
               {issue('link') && <p className="social-issue">{issue('link')}</p>}
+              <label className="admin-checkbox"><input type="checkbox" checked={buttonMode} onChange={e=>{setButtonMode(e.target.checked);patch({buttonLabel:e.target.checked ? 'Test Drive Signup' : ''});}}/> Show link as a button (test)</label>
+              {buttonMode && <><label className="social-field">Button label<input required maxLength={20} value={draft.buttonLabel || ''} aria-invalid={!!issue('button')} onChange={e=>patch({buttonLabel:e.target.value})}/></label>{issue('button') && <p className="social-issue">{issue('button')}</p>}<p className="admin-caption">Test on a fresh comment first. Button delivery is not yet verified for this Instagram connection. Rejection won’t send a second message automatically.</p></>}
             </fieldset>
 
             <fieldset className="social-step">
@@ -227,8 +232,8 @@ export default function SocialPanel({ active, onUnauthorized }: { active: boolea
           <aside className="social-preview" aria-label="Preview">
             <p className="social-preview__label">What they’ll get</p>
             <div className="social-dm">
-              {dm ? <p className="social-bubble">{draft.privateText.trim() && <span>{draft.privateText.trim()}</span>}{draft.link.trim() && <span className="social-bubble__link">{draft.link.trim()}</span>}</p> : <p className="social-bubble social-bubble--empty">Your message appears here.</p>}
-              {draft.link.trim() && <p className="admin-caption">Instagram shows the link as plain text it makes tappable. Link buttons aren’t supported for comment replies.</p>}
+              {dm ? <div className="social-bubble">{draft.privateText.trim() && <span>{draft.privateText.trim()}</span>}{draft.link.trim() && (draft.buttonLabel ? <span className="social-dm-button">{draft.buttonLabel}</span> : <span className="social-bubble__link">{draft.link.trim()}</span>)}</div> : <p className="social-bubble social-bubble--empty">Your message appears here.</p>}
+              {draft.link.trim() && <p className="admin-caption">{draft.buttonLabel ? `Button opens ${hostOf(draft.link)}. Layout is illustrative until tested in Instagram.` : 'Instagram makes this text link tappable.'}</p>}
             </div>
             {draft.publicText.trim() && <><p className="social-preview__label">Under their comment</p><p className="social-public"><strong>hive.purdue</strong> {draft.publicText.trim()}</p></>}
             <label className="social-field social-try">Try a comment<input value={tryText} maxLength={500} placeholder={`Can I get the ${draftWords[0] || 'link'}?`} onChange={e=>setTryText(e.target.value)}/></label>
@@ -250,7 +255,7 @@ export default function SocialPanel({ active, onUnauthorized }: { active: boolea
           <div className="social-rule__top"><Pill tone={status.tone}>{status.label}</Pill><div className="social-rule__actions"><button className="admin-button admin-button--small" disabled={busy || editing} onClick={()=>void toggle(rule)}>{rule.enabled ? 'Turn off' : 'Turn on'}</button><button className="admin-button admin-button--small" disabled={busy || editing} onClick={()=>edit(rule)}>Edit</button></div></div>
           <p className="social-rule__keyword">{rule.keywords.map(k => `“${k}”`).join(' ')}</p>
           <p className="social-rule__post">{post ? <>on {mediaKind(post.mediaType).toLowerCase()} {post.permalink ? <a href={post.permalink} target="_blank" rel="noreferrer">{excerpt(post.caption,70) || 'without caption'}</a> : excerpt(post.caption,70)}</> : rule.name}</p>
-          <dl className="social-rule__copy"><div><dt>Message</dt><dd>{excerpt(rule.privateText,120)}{rule.link && <span className="social-rule__link"> + link to {hostOf(rule.link)}</span>}</dd></div>{rule.publicText && <div><dt>Public</dt><dd>{excerpt(rule.publicText,80)}</dd></div>}</dl>
+          <dl className="social-rule__copy"><div><dt>Message</dt><dd>{excerpt(rule.privateText,120)}{rule.link && <span className="social-rule__link">{rule.buttonLabel ? ` + button “${rule.buttonLabel}”` : ` + link to ${hostOf(rule.link)}`}</span>}</dd></div>{rule.publicText && <div><dt>Public</dt><dd>{excerpt(rule.publicText,80)}</dd></div>}</dl>
           <p className="admin-caption">{status.detail}</p>
         </li>;
       })}</ul>
@@ -304,7 +309,7 @@ export default function SocialPanel({ active, onUnauthorized }: { active: boolea
             <label className="social-field">Comment<input required maxLength={10000} value={testText} onChange={e=>setTestText(e.target.value)}/></label>
             <button className="admin-button" disabled={busy || !testMedia}>Check</button>
           </form>
-          {result && <div className="admin-notice"><strong>{result.matched ? `Answered by ${result.rule}` : 'No saved automation matches'}</strong>{result.privateText && <p className="social-copy">{result.privateText}</p>}{result.publicText && <p>Public reply: {result.publicText}</p>}</div>}
+          {result && <div className="admin-notice"><strong>{result.matched ? `Answered by ${result.rule}` : 'No saved automation matches'}</strong>{result.privateText && <p className="social-copy">{result.privateText}</p>}{result.button && <p>Button: {result.button.title} → {result.button.url}</p>}{result.publicText && <p>Public reply: {result.publicText}</p>}</div>}
         </div>
         <div className="social-advanced__group">
           <h3>How delivery works</h3>
@@ -314,7 +319,7 @@ export default function SocialPanel({ active, onUnauthorized }: { active: boolea
             <li>Pausing keeps comments waiting; going live can answer that backlog. A message already being sent may still finish.</li>
             <li>Saving an automation cancels anything it had queued, so old wording is never sent.</li>
             <li>“Check Instagram” means delivery couldn’t be confirmed. It is never retried automatically; look in the inbox using the comment ID.</li>
-            <li>Follow-up conversations, buttons and Live comments aren’t handled here.</li>
+            <li>Follow-up conversations and Live comments aren’t handled here. URL buttons are an optional test.</li>
           </ul>
         </div>
       </div>

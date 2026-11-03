@@ -96,7 +96,7 @@ export class SocialService {
         // Claim synchronously before awaiting Meta. Recovery treats 'sending' as unknown.
         db.prepare("UPDATE actions SET status='sending',attempts=attempts+1 WHERE id=? AND status='queued'").run(a.id);
         try {
-          const result = await this.client.send(a.kind,a.comment_id,payload.message);
+          const result = await this.client.send(a.kind,a.comment_id,payload.message,payload.button);
           const id = result.message_id || result.id;
           if (typeof id !== 'string') throw new Error('unconfirmed_delivery');
           db.prepare("UPDATE actions SET status='sent',meta_id=?,reason='' WHERE id=?").run(id,a.id);
