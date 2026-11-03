@@ -1,7 +1,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { supervise } from '../scripts/production.mjs';
+
+test('runtime Docker sources include every module needed to import the Social worker', () => {
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  const staged = mkdtempSync(join(tmpdir(), 'hive-runtime-'));
+  try {
+    const runtime = readFileSync(join(root, 'Dockerfile'), 'utf8').split(' AS runtime')[1];
+    // Stage exactly the local source COPY instructions from the runtime image, without build-tree files.
+    for (const line of runtime.split('\n')) {
+      const match = /^COPY (?!-)(\S+) (\S+)$/.exec(line);
+      if (!match) continue;
+      const target = join(staged, match[2]);
+      mkdirSync(dirname(target), { recursive: true });
+      cpSync(join(root, match[1]), target, { recursive: true });
+    }
+    const result = spawnSync(process.execPath, ['--input-type=module', '-e', "await import('./server/social/service.ts')"], { cwd: staged, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+  } finally { rmSync(staged, { recursive: true, force: true }); }
+});
 
 function harness(overrides = {}) {
   const children = [];

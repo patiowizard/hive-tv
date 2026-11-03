@@ -16,7 +16,7 @@ const oauthMessages: Record<string,string> = {
   instagram_login_state_invalid: 'This login couldn’t be matched to this browser. Start again from Reconnect Instagram.',
   instagram_login_expired: 'The login expired. Start again from Reconnect Instagram.',
 };
-const blank = (): AutomationRule => ({ id:'',name:'',mediaId:'',keywords:[],privateText:'',link:'',publicText:'',enabled:true,priority:0,startsAt:null,endsAt:null,activatedAt:0,updatedAt:0 });
+const blank = (): AutomationRule => ({ id:'',name:'',mediaId:'',keywords:[],privateText:'',link:'',publicText:'',enabled:false,priority:0,startsAt:null,endsAt:null,activatedAt:0,updatedAt:0 });
 const localDate = (n: number | null) => n ? new Date(n-new Date(n).getTimezoneOffset()*60000).toISOString().slice(0,16) : '';
 const fullDate = (n: number | null) => n ? new Date(n).toLocaleString() : 'Not yet';
 const excerpt = (text: string, max = 90) => { const t = text.replace(/\s+/g,' ').trim(); return t.length > max ? t.slice(0,max-1).trimEnd()+'…' : t; };

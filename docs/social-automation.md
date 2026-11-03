@@ -1,10 +1,10 @@
 # Instagram comment automations
 
-Deployed from c266078 on 2026-11-02. Social is connected to @hive.purdue through Unified Login using explicit account17841427007360632 on Facebook Graph. HIVE identity, actual comment reads and the parent app comments subscription are verified. A fresh real comment notification was accepted on 2026-11-02 and matched to the API comment. No actual private/public message has been sent. Delivery remains globally paused with the server send gate false. The TV feed retains its separate legacy token/refresher. Protected credentials and the last-login diagnostic never enter display APIs. /admin/av and /admin/social share the existing admin login and preserve drafts when switching sections.
+Deployed from c266078 on 2026-11-02. Social is connected to @hive.purdue through Unified Login using explicit account17841427007360632 on Facebook Graph. HIVE identity, actual comment reads and the parent app comments subscription are verified. A fresh real comment notification was accepted on 2026-11-02 and matched to the API comment. An authorized live test on 2026-11-02 confirmed both a private message and its public acknowledgment were sent; the user supplied the received DM screenshot. Global pause and the server send gate were restored off after the test. The simplified Social UI is local source only, not deployed. The TV feed retains its separate legacy token/refresher. Protected credentials and the last-login diagnostic never enter display APIs. /admin/av and /admin/social share the existing admin login and preserve drafts when switching sections.
 
 ## Existing app audit
 
-The [Unified Login migration](#unified-login-migration--2026-11-02) is deployed from c266078 on 2026-11-02 and connected. Real comment reads and a fresh authentic comment event are verified. Outbound delivery remains disabled and untested. The legacy credential remains solely with the TV refresher and as rollback evidence.
+The [Unified Login migration](#unified-login-migration--2026-11-02) is deployed from c266078 on 2026-11-02 and connected. Real comment reads and a fresh authentic comment event are verified. The authorized one-comment outbound test passed; delivery is disabled again. The legacy credential remains solely with the TV refresher and as rollback evidence.
 
 Read-only checks of the existing local external token on 2026-10-24 verified account `@hive.purdue`, ID `39304344829209849`, and successful comment reads. No comment content was retained. `GET /{account-id}/subscribed_apps` returned an empty list. Token-scope enumeration was unsupported, so no exact granted-scope list is claimed. The local config lacked the new account-ID setting, app secret, verify token and live-send opt-in. Production configuration and Meta dashboard review/business verification were not inspected or changed.
 
@@ -138,6 +138,8 @@ Daily use needs only the top of `/admin/social`:
 - **Connection and troubleshooting** (collapsed) holds connection checks, Unified Login reconnect with the last attempt, redirect/webhook URLs, worker/webhook times, the saved-rule simulation and delivery rules.
 
 Unsaved edits survive switching between AV and Social, a revision conflict keeps the draft and offers **Load latest changes**, and leaving the page with an open editor asks first.
+
+New automations start **Off** so saving a draft never activates it. Turn a reviewed automation on explicitly; the server switch and global delivery must also allow sending.
 
 ## Behavior and recovery
 
