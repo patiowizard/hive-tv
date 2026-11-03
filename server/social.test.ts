@@ -137,7 +137,7 @@ test('HTTP separates signed public webhook, admin session and public display dat
     const body=JSON.stringify(payload()),signature='sha256='+createHmac('sha256','secret').update(body).digest('hex');
     assert.equal((await request('/api/webhooks/instagram','POST',body)).status,403);
     assert.equal((await request('/api/webhooks/instagram','POST',body,{'X-Hub-Signature-256':signature})).status,200);
-    const state=JSON.parse((await request('/api/admin/social/state','GET',undefined,{Cookie:cookie})).body);assert.equal(state.paused,true);assert.equal(state.lastWebhookAt,NOW);
+    const state=JSON.parse((await request('/api/admin/social/state','GET',undefined,{Cookie:cookie})).body);assert.equal(state.paused,true);assert.equal(state.sendsAllowed,false);assert.equal(state.lastWebhookAt,NOW);
     const display=await request('/api/display');assert.equal(display.status,200);assert.equal(display.body.includes('lastWebhookAt'),false);assert.equal(display.body.includes('automations'),false);
   }finally{await new Promise<void>(resolve=>server.close(()=>resolve()));await new Promise(resolve=>setTimeout(resolve,30));await rm(dir,{recursive:true,force:true});}
 });

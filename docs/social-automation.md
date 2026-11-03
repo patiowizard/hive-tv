@@ -127,11 +127,33 @@ Refetched Meta's current [platform overview](https://developers.facebook.com/doc
 
 These are different authorization/token arrangements, not just alternate sign-in buttons. A shared Meta app or linked consumer accounts does not make their credentials or permissions interchangeable. Unified Login brings both credential choices into one API setup; it does not establish an exemption from publication, App Review or production-access requirements. The webhook guide still requires publication and lists production verification/access requirements. No route migration was performed, and changing login methods has not been shown to fix HIVE's comment reads or bypass the launch requirements. The friend's own-app result is useful evidence to compare once his exact API setup and delivery method are known; it does not yet establish which route he used.
 
+## Using the Social panel
+
+Daily use needs only the top of `/admin/social`:
+
+- **Status** shows one plain state with the three independent controls beneath it: the Instagram connection, the **server send switch** (`HIVE_SOCIAL_SEND_ENABLED`, deployment configuration that the panel reports but cannot change) and **Delivery** (the global pause). Nothing sends unless all three allow it. While the server switch is off the panel says so and **Go live…** is disabled; it never implies that turning an automation on bypasses either control. Going live asks for confirmation because it can answer eligible comments that waited during the pause. **Pause everything** is one click.
+- **Automations** are compact cards: status, the keyword, the post caption (linked to Instagram), the message and an optional public reply. **Turn on/Turn off** saves only that rule's enabled flag. A card reads **Replying** only when delivery is live and its dates allow it; otherwise **On, waiting**, **Scheduled**, **Ended** or **Off**.
+- **New automation / Edit** asks four things: which post (chosen from recent captions), which keyword, the private message plus optional HTTPS link, and an optional public reply. The preview shows the exact text that is queued (shared code with the server), and **Try a comment** checks the keyword locally without sending or recording anything. Name, start/stop times, priority and manual post IDs for older posts are under **More options**; a blank name is generated from the keyword and caption. An ended rule shows a **Remove end date** shortcut.
+- **Activity** uses plain labels (Sent, Waiting, Check Instagram, Not sent, Skipped, Test). Comments without a keyword are collapsed behind a count.
+- **Connection and troubleshooting** (collapsed) holds connection checks, Unified Login reconnect with the last attempt, redirect/webhook URLs, worker/webhook times, the saved-rule simulation and delivery rules.
+
+Unsaved edits survive switching between AV and Social, a revision conflict keeps the draft and offers **Load latest changes**, and leaving the page with an open editor asks first.
+
 ## Behavior and recovery
 
 Rules target one owned post/Reel. Keywords and phrases match case-insensitively with Unicode-aware boundaries. Draft previews include disabled rules and never send. Actual delivery also checks activation time, dates, account/media ownership, top-level comment status and HIVE self-comments. One private message per commenter per rule is the product default, in addition to Meta's one private reply per comment.
 
 The first message is plain text plus an optional HTTPS URL. Public acknowledgment waits for confirmed private-message success. There are no button templates, automated follow-up conversations, Live handling, publishing or scheduling in this release.
+
+### Link buttons in private replies — research 2026-11-02
+
+Asked whether the long form URL could become a button such as **Test Drive Signup**. Not implemented; sending is unchanged. Primary Meta documentation checked on 2026-11-02 (Markdown endpoints):
+
+- [Private Replies](https://developers.facebook.com/documentation/instagram-platform/private-replies.md), covering Unified Login (`graph.facebook.com`, Business Integration System User token), shows only `recipient.comment_id` with `message.text`. The [Instagram Messaging private replies](https://developers.facebook.com/documentation/business-messaging/instagram-messaging/features/private-replies.md) page likewise shows text only.
+- The [button template](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/messaging-api/button-template.md) addresses `recipient.id` (an IGSID inside an open conversation), uses `graph.instagram.com`, expects `messages`/`messaging_postbacks` subscriptions and limits text to 640 characters.
+- Only the Facebook Page [Messenger private replies](https://developers.facebook.com/documentation/business-messaging/messenger-platform/discovery/private-replies.md) page says all Send API message types work, with a button-template example. It covers Page posts, not Instagram comments.
+
+No primary source documents a template attachment on an Instagram `comment_id` private reply under Unified Login, and the one allowed private reply per comment makes a failed experiment costly. Revisit only if Meta documents it, then add an opt-in label with an explicit text fallback and approve a separate live test. Instagram already makes a plain URL tappable. A shorter link (for example a forms.gle share link) shortens the message without API changes.
 
 Private replies expire seven days after the comment. Further messaging requires a recipient response and its 24-hour window; this release does not implement it. [Meta's limits](https://developers.facebook.com/documentation/instagram-platform/private-replies.md).
 
@@ -152,7 +174,7 @@ For a data-deletion request: pause delivery, stop the container, identify the af
 ## API and verification
 
 - `GET /api/admin/session`: authenticate the shell independently of AV settings.
-- `GET /api/admin/social/state`: revision, global pause, saved rules, recent activity and worker/webhook timestamps.
+- `GET /api/admin/social/state`: revision, global pause, saved rules, recent activity, worker/webhook timestamps and `sendsAllowed` (the server send gate, read from configuration without a Meta call). Rule and pause responses include the same field; older clients ignore it.
 - `GET /api/admin/social/connection`: read-only account/token/comment/subscription diagnostics.
 - `GET /api/admin/social/media`: up to 50 recent owned posts; an older media ID may be entered manually and is verified before delivery.
 - `GET /api/admin/social/login`: safe Unified Login readiness and exact redirect/webhook URLs. Remains usable to reconnect a mismatched or invalid saved credential.
@@ -167,7 +189,7 @@ For a data-deletion request: pause delivery, stop the container, identify the af
 
 Admin endpoints retain separate admin-session authorization, same-origin mutations and no-store responses. Revision conflicts require reloading current state before reviewing and saving the preserved draft. The worker never logs upstream responses.
 
-Automated coverage includes signature tampering/foreign accounts, duplicate and self/nested comments, activation/expiry, overlap priority, pause and send gates, token secrecy, verification retries, 429/403 delivery behavior, unknown outcomes, restart recovery and retention. Browser evidence uses a temporary synthetic server: draft save, matching and substring rejection, AV draft preservation, desktop/mobile rendering and zero real sends. A fresh user comment webhook was verified on 2026-11-02. Broader audience eligibility and actual private/public sends still require the applicable Meta access checks and an approved test; the sender’s app-role membership was not rechecked during this one-comment test.
+Automated coverage includes panel status precedence (server gate over pause over rule), rule status for ended/scheduled/waiting rules, draft link validation, preview-to-queue message equality, signature tampering/foreign accounts, duplicate and self/nested comments, activation/expiry, overlap priority, pause and send gates, token secrecy, verification retries, 429/403 delivery behavior, unknown outcomes, restart recovery and retention. Browser evidence uses a temporary synthetic server: draft save, matching and substring rejection, AV draft preservation, desktop/mobile rendering and zero real sends. A fresh user comment webhook was verified on 2026-11-02. Broader audience eligibility and actual private/public sends still require the applicable Meta access checks and an approved test; the sender’s app-role membership was not rechecked during this one-comment test.
 
 
 ## Fresh isolation test — 2026-11-02

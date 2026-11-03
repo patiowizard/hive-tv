@@ -4,15 +4,11 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { ApiError } from '../player.ts';
 import type { AutomationRule, CommentEvent, SocialSnapshot } from '../../src/data/automation.ts';
+import { matches, privateMessage } from '../../src/lib/automation.ts';
+
+export { matches };
 
 export const WEEK = 7 * 86400_000;
-export function matches(text: string, keywords: string[]) {
-  const normalized = text.normalize('NFKC').toLocaleLowerCase('en-US');
-  return keywords.some(keyword => {
-    const escaped = keyword.normalize('NFKC').toLocaleLowerCase('en-US').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return new RegExp(`(?<![\\p{L}\\p{N}_])${escaped}(?![\\p{L}\\p{N}_])`, 'u').test(normalized);
-  });
-}
 export function validateRule(input: any, previous: AutomationRule | undefined, now: number): AutomationRule {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new ApiError(400, 'invalid_rule');
   const str = (key: string, max: number, required = false) => { const s = input[key]; if (typeof s !== 'string' || s.length > max || (required && !s.trim())) throw new ApiError(400, 'invalid_rule'); return s.trim(); };
@@ -71,13 +67,13 @@ export class SocialStore {
   choose(e: CommentEvent, drafts = false) { return this.rules().find(r => (drafts || r.enabled) && r.mediaId === e.mediaId && (drafts || e.createdAt >= r.activatedAt) && (!r.startsAt || e.createdAt >= r.startsAt) && (!r.endsAt || this.now() < r.endsAt) && matches(e.text,r.keywords)); }
   simulate(mediaId: string, text: string) {
     const rule = this.choose({ id: 'simulation', accountId: '', authorId: '', mediaId, text, createdAt: this.now() }, true);
-    const result = rule ? { matched: true, rule: rule.name, privateText: [rule.privateText,rule.link].filter(Boolean).join('\n'), publicText: rule.publicText } : { matched: false };
+    const result = rule ? { matched: true, rule: rule.name, privateText: privateMessage(rule), publicText: rule.publicText } : { matched: false };
     this.db.prepare('INSERT INTO simulations(text,reason,created_at) VALUES(?,?,?)').run(text, rule ? `Would match ${rule.name}. Delivery remains subject to activation, pause, eligibility and deduplication.` : 'No matching rule',this.now()); return result;
   }
   queue(e: CommentEvent, r: AutomationRule) {
     if (this.db.prepare("SELECT id FROM actions WHERE rule_id=? AND author_id=? AND kind='private' AND status IN ('queued','sending','sent','unknown')").get(r.id,e.authorId)) return;
     const insert = this.db.prepare('INSERT OR IGNORE INTO actions(comment_id,rule_id,author_id,kind,status,created_at,next_at,payload) VALUES(?,?,?,?,?,?,?,?)');
-    for (const [kind,message] of [['private',[r.privateText,r.link].filter(Boolean).join('\n')],['public',r.publicText]]) if (message) insert.run(e.id,r.id,e.authorId,kind!,'queued',this.now(),this.now(),JSON.stringify({event:e,message,ruleUpdated:r.updatedAt}));
+    for (const [kind,message] of [['private',privateMessage(r)],['public',r.publicText]]) if (message) insert.run(e.id,r.id,e.authorId,kind!,'queued',this.now(),this.now(),JSON.stringify({event:e,message,ruleUpdated:r.updatedAt}));
   }
   prune() {
     const cutoff = this.now()-30*86400_000;

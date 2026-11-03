@@ -1,4 +1,5 @@
 import { SocialStore } from './social/store.ts';
+import type { SocialSnapshot } from '../src/data/automation.ts';
 import { InstagramClient } from './social/meta.ts';
 import { SocialService, validSignature, parseEvents } from './social/service.ts';
 import { UnifiedLogin, CALLBACK, UNIFIED_WEBHOOK, readUnified } from './social/unified.ts';
@@ -227,10 +228,12 @@ export function createDisplayServer(config: ServerConfig, feed: Feed | null, dis
               res.setHeader('Set-Cookie', `hive_instagram_oauth=${login.state}; Path=${CALLBACK}; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
               return json(res, 200, { url: login.url });
             }
-            if (path === '/api/admin/social/state' && req.method === 'GET') return json(res, 200, socialStore.snapshot());
+            // The send gate is server configuration, reported with every state so the panel never implies a rule alone can send.
+            const state = (snapshot: SocialSnapshot): SocialSnapshot => ({ ...snapshot, sendsAllowed: instagram.config.sendsAllowed });
+            if (path === '/api/admin/social/state' && req.method === 'GET') return json(res, 200, state(socialStore.snapshot()));
             if (path === '/api/admin/social/connection' && req.method === 'GET') return json(res, 200, await instagram.connection(config.publicOrigin));
             if (path === '/api/admin/social/media' && req.method === 'GET') return json(res, 200, { media: await instagram.media() });
-            if (path === '/api/admin/social/rules' && req.method === 'PUT') return json(res, 200, socialStore.save(await readJson(req)));
+            if (path === '/api/admin/social/rules' && req.method === 'PUT') return json(res, 200, state(socialStore.save(await readJson(req))));
             if (path === '/api/admin/social/pause' && req.method === 'PUT') {
               const body = await readJson(req) as any;
               if (typeof body?.paused !== 'boolean') throw new ApiError(400, 'invalid_pause');
@@ -238,7 +241,7 @@ export function createDisplayServer(config: ServerConfig, feed: Feed | null, dis
                 const connection = await instagram.connection(config.publicOrigin);
                 if (!connection.sendsAllowed || !connection.webhookConfigured || !connection.verifiedAccount || connection.subscription !== 'subscribed' || connection.commentAccess !== 'verified') throw new ApiError(400, 'social_setup_incomplete');
               }
-              return json(res, 200, socialStore.pause(body.revision, body.paused));
+              return json(res, 200, state(socialStore.pause(body.revision, body.paused)));
             }
             if (path === '/api/admin/social/simulate' && req.method === 'POST') {
               const body = await readJson(req) as any;
