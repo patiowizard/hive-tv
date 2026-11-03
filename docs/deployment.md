@@ -4,7 +4,15 @@ Ten-minute social polling was pushed and deployed on 2026-10-26 from `9c02dc0`. 
 
 Deployed on 2026-10-23 after the user's explicit approval of the hostname, NPM route, host 4174 and /mnt/user/appdata/hive-tv state directory. Public display: https://hive.andresmakes.net/display. Protected admin: https://hive.andresmakes.net/admin.
 
-## Current Social UI rollout and delivery — 2026-11-02
+## Current button-option rollout — 2026-11-03
+
+User authorized “Okay, this is done. Thank you. Push it, deploy it, etc.”. Pushed feature/social-automation and deployed app b78c3bc as image sha256:fce5f5794855e5cdc2e66df64404f5d441cfab57b51a9cd9f1b853853bb57e93 through the unchanged Unraid template. The button editor/preview is now available in production, but no real Instagram button reply has been tested or claimed successful. Both pre-existing enabled rules were preserved as text-link rules with unchanged IDs, text and delivery history. Delivery was paused for the backup/rollout, then restored to its prior live state: sendsAllowed=true and paused=false. No experimental button rule was created or enabled.
+
+Protected consistent state backup, taken with production stopped: /mnt/user/appdata/hive-tv-state-backup-20261103-button-b78c3bc.tgz (mode600). Template backup: /boot/config/plugins/dockerMan/templates-user/my-HIVE-TV.xml.bak-20261103-button-b78c3bc. Retained stopped rollback HIVE-TV-backup-2026-11-03, containerc8d027dc712c, image85380ac9d72ac4d436a5b722e67602b507c105aeaab62f8576a6360430426809, tagged hive-tv:rollback-before-button-b78c3bc. Removed only superseded stopped container3b16e5934e5b (HIVE-TV-backup-2026-11-02). Final inventory is healthy productionee30db9db3cc and one stopped rollback. Websites regex matches both, both group views remain collapsed, and only production is in autostart.
+
+All148 tests, production build/package import coverage and XML validation pass. Node24.22.1, Chromium as UID99, ffprobe, qrencode and yt-dlp pass. HTTPS health/display/admin and button UI asset AdminApp-CgodQn2m.js return200; anonymous Social API returns401. Authenticated checks verify HIVE identity, actual comment access and comments subscription before restoring delivery. Startup feed refresh completed without detected application errors. Private config, player settings, both Instagram credentials, template, autostart and Folder View hashes are preserved. Storage remained writable with no recent storage errors observed. No DNS/proxy/subscription/credential/publication changes. Interactive Unraid GUI, physical TV and a full later ten-minute interval were not observed. Existing rules continue live; button acceptance/rendering still needs a separately authorized fresh-comment test.
+
+## Prior Social UI rollout and delivery — 2026-11-02
 
 User authorized “do it, and enable delivery man”. Deployed app 44d7330 on feature/social-automation as image sha256:85380ac9d72ac4d436a5b722e67602b507c105aeaab62f8576a6360430426809 through the unchanged Unraid template. The simplified Social UI is live. Set HIVE_SOCIAL_SEND_ENABLED=true using a protected adjacent config backup, restarted while paused, verified HIVE/comment access/subscription, then resumed through the authenticated revision-protected API. Rule88a5433c-a354-412d-823d-1d7fdb086ee2 remains enabled; removed its temporary test end date. Its target, keyword and exact private/public copy are unchanged. Delivery is now live, not a bounded test. The preceding one-comment test confirmed private and public sends; deduplication history was preserved.
 
@@ -126,7 +134,7 @@ This section is the maintained migration inventory for the running installation.
 
 ### Change inventory
 
-Optional URL-button source (not yet deployed): rule JSON may carry `buttonLabel` and queued private-action payloads may carry `{title,url}`. Transfer the existing SQLite database intact, including deduplication and queued payloads. Older builds do not understand button snapshots: pause delivery before rollback and cancel/review those queued actions through rule edits before resuming; do not replay them on an older text-only worker. No hostname, credential, webhook, worker or external runtime dependency is added.
+Optional URL-button support (deployed 2026-11-03; real button rendering unverified): rule JSON may carry `buttonLabel` and queued private-action payloads may carry `{title,url}`. Transfer the existing SQLite database intact, including deduplication and queued payloads. Older builds do not understand button snapshots: pause delivery before rollback and cancel/review those queued actions through rule edits before resuming; do not replay them on an older text-only worker. No hostname, credential, webhook, worker or external runtime dependency is added.
 
 Latest-day Slack scrolling runs entirely in the display browser. It adds no hostname, credentials, persisted settings or worker; carry the frontend build to the new server.
 
