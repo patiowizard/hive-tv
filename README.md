@@ -14,7 +14,7 @@ Instagram comment automation is deployed with delivery paused and the server sen
 
 ## Run locally
 
-Unified Login is connected on the 2026-11-02 c266078 rollout. HIVE identity, real comment reads and the parent app comments subscription are verified; authentic new webhook delivery remains pending. Follow [the Unified Login setup](docs/social-automation.md#unified-login-migration--2026-11-02). Social stores its new business-integration token separately; the TV feed keeps its existing token and refresh owner. An empty comment response no longer counts as verified comment access. The connection panel retains a sanitized last-login stage across reloads.
+Unified Login is connected on the 2026-11-02 c266078 rollout. HIVE identity, real comment reads and the parent app comments subscription are verified; a fresh real comment webhook was accepted on 2026-11-02. Outbound replies/DMs remain disabled and untested. Follow [the Unified Login setup](docs/social-automation.md#unified-login-migration--2026-11-02). Social stores its new business-integration token separately; the TV feed keeps its existing token and refresh owner. An empty comment response no longer counts as verified comment access. The connection panel retains a sanitized last-login stage across reloads.
 
 Node 22.18 or newer; production pins Node 24 LTS.
 
