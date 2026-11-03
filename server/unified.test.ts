@@ -33,6 +33,8 @@ test('OAuth state is browser-bound, expires and cannot be replayed', () => {
     const a = login.start(); const url = new URL(a.url);
     assert.equal(url.searchParams.get('config_id'), '200'); assert.equal(url.searchParams.get('client_id'), '100');
     assert.equal(url.searchParams.get('redirect_uri'), env.HIVE_PUBLIC_ORIGIN + CALLBACK);
+    assert.equal(url.searchParams.get('override_default_response_type'), 'true');
+    assert.equal(url.searchParams.get('response_type'), 'code');
     assert.equal(url.searchParams.get('prompt'), 'login'); assert.ok(!a.url.includes(config.appSecret));
     assert.throws(() => login.consume(a.state, 'hive_instagram_oauth=wrong'), /state_invalid/);
     login.consume(a.state, 'hive_instagram_oauth=' + a.state);
@@ -71,8 +73,16 @@ test('failed or wrong-account onboarding never replaces the previous credential 
   const dir = temp();
   try {
     seed(dir); const before = readFileSync(join(dir, 'instagram-unified.json'), 'utf8');
-    const rejected = new UnifiedLogin(config, env.HIVE_PUBLIC_ORIGIN, dir, 'v26.0', async () => Response.json({ error: { message: 'sensitive upstream details' } }, { status: 400 }));
+    const rejected = new UnifiedLogin(config, env.HIVE_PUBLIC_ORIGIN, dir, 'v26.0', async () => Response.json({ error: { message: 'sensitive upstream details', code: 190, error_subcode: 123 } }, { status: 400 }));
     await assert.rejects(rejected.finish('code'), /^Error: instagram_code_exchange_failed$/);
+    assert.equal(rejected.lastAttempt()?.stage, 'code_exchange');
+    assert.equal(rejected.lastAttempt()?.metaCode, 190);
+    assert.equal(rejected.lastAttempt()?.metaSubcode, 123);
+    assert.equal(rejected.lastAttempt()?.httpStatus, 400);
+    const diagnostic = readFileSync(join(dir, 'instagram-login-status.json'), 'utf8');
+    assert.ok(!diagnostic.includes('sensitive upstream details'));
+    assert.ok(!diagnostic.includes(saved.token));
+    assert.ok(!diagnostic.includes(config.appSecret));
     const wrong = new UnifiedLogin(config, env.HIVE_PUBLIC_ORIGIN, dir, 'v26.0', async input => {
       const u = String(input);
       return Response.json(u.includes('/oauth/access_token') ? { access_token: 'other-token' } : u.includes('assigned_instagram_accounts') ? { data: [{ id: '987', username: 'wrong_account' }] } : { client_business_id: '400' });
@@ -83,6 +93,18 @@ test('failed or wrong-account onboarding never replaces the previous credential 
 });
 test('Unified Login fails closed on configuration mismatch instead of falling back to legacy', () => {
   const dir = temp(); try { seed(dir); assert.throws(() => readUnified(dir, { ...config, configId: '201' }), /reconnect/); } finally { cleanup(dir); }
+});
+test('login progress survives closing a tab and diagnostics expose only allowlisted fields', () => {
+  const dir = temp();
+  try {
+    const first = new UnifiedLogin(config, env.HIVE_PUBLIC_ORIGIN, dir, 'v26.0'); first.start();
+    const next = new UnifiedLogin(config, env.HIVE_PUBLIC_ORIGIN, dir, 'v26.0');
+    assert.equal(next.lastAttempt()?.stage, 'login_started');
+    assert.equal(next.lastAttempt()?.result, 'started');
+    writeFileSync(join(dir, 'instagram-login-status.json'), JSON.stringify({ at: 123, stage: 'code_exchange', result: 'failed', metaCode: 190, rawToken: 'never-return-this', httpStatus: 'not-a-number' }));
+    assert.deepEqual(next.lastAttempt(), { at: 123, stage: 'code_exchange', result: 'failed', metaCode: 190 });
+    assert.equal(statSync(join(dir, 'instagram-login-status.json')).mode & 0o777, 0o600);
+  } finally { cleanup(dir); }
 });
 test('Unified client uses explicit account paths on Facebook Graph, never /me as Instagram', async () => {
   const dir = temp(); const seen: string[] = [];
@@ -138,6 +160,10 @@ test('HTTP login requires admin and origin; callback strips code; Unified webhoo
     const cancelled = await req(CALLBACK + '?state=' + login.searchParams.get('state') + '&error=access_denied&code=never-show-this', 'GET', oauthCookie);
     assert.equal(cancelled.status, 303); assert.equal(cancelled.location, '/admin/social?instagram=cancelled');
     assert.ok(!JSON.stringify(cancelled).includes('never-show-this'));
+    const readiness = JSON.parse((await req('/api/admin/social/login', 'GET', admin)).body);
+    assert.equal(readiness.lastAttempt.result, 'cancelled');
+    assert.equal(readiness.lastAttempt.stage, 'callback_received');
+    assert.ok(!JSON.stringify(readiness).includes('never-show-this'));
     assert.equal((await req(UNIFIED_WEBHOOK + '?hub.mode=subscribe&hub.verify_token=verify&hub.challenge=123')).body, '123');
     seed(state);
     const body = JSON.stringify({ object: 'instagram', entry: [{ id: '300', changes: [{ field: 'comments', value: { id: '600', from: { id: '700' }, media: { id: '500' }, text: 'guide' } }] }] });

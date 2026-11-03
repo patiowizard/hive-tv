@@ -14,7 +14,7 @@ Instagram comment automation is deployed with delivery paused and the server sen
 
 ## Run locally
 
-Unified Login onboarding was deployed on 2026-11-02 with private parent-app configuration verified; browser onboarding and real comment/webhook testing are pending. Follow [the Unified Login setup](docs/social-automation.md#unified-login-migration--2026-11-02). Social stores its new business-integration token separately; the TV feed keeps its existing token and refresh owner. An empty comment response no longer counts as verified comment access.
+Unified Login onboarding was deployed on 2026-11-02 with private parent-app configuration verified; browser onboarding and real comment/webhook testing are pending. Follow [the Unified Login setup](docs/social-automation.md#unified-login-migration--2026-11-02). Social stores its new business-integration token separately; the TV feed keeps its existing token and refresh owner. An empty comment response no longer counts as verified comment access. The connection panel retains a sanitized last-login stage across reloads.
 
 Node 22.18 or newer; production pins Node 24 LTS.
 
@@ -71,7 +71,7 @@ Domain changes belong to `HIVE_PUBLIC_ORIGIN`, DNS and the HTTPS proxy. Frontend
 
 ## Verification and remaining commissioning
 
-The current implementation passes 134 tests and the production build. Browser checks cover remote selection, held social platform, uploaded images, timing updates, unchanged polling, image fallback, auth cleanup, concurrent edits, stale responses and sign-out races. [Verification records](docs/verification.md).
+The current implementation passes 135 tests and the production build. Browser checks cover remote selection, held social platform, uploaded images, timing updates, unchanged polling, image fallback, auth cleanup, concurrent edits, stale responses and sign-out races. [Verification records](docs/verification.md).
 
 The physical TVs, HDMI, Windows autostart, room-distance QR readability and an overnight run still need commissioning. Admin's preview/readout follows the server clock; it does not prove the TV laptop is connected. [Windows player guide](docs/windows-player.md).
 

@@ -154,16 +154,24 @@ export function createDisplayServer(config: ServerConfig, feed: Feed | null, dis
         res.setHeader('Referrer-Policy', 'no-referrer');
         res.setHeader('Set-Cookie', `hive_instagram_oauth=; Path=${CALLBACK}; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
         let result = 'failed';
+        let finishing = false;
+        let callbackStage = 'validate_state';
         try {
           if (!unified) throw new ApiError(503, 'instagram_unified_not_configured');
+          unified.report('callback_received', 'started');
           const query = new URL(req.url!, 'http://local.invalid').searchParams;
           unified.consume(query.get('state') || '', req.headers.cookie);
-          if (query.has('error')) result = 'cancelled';
+          if (query.has('error')) { result = 'cancelled'; unified.report('callback_received', 'cancelled'); }
           else {
+            callbackStage = 'delivery_gate';
             if (instagram.config.sendsAllowed || !socialStore.snapshot().paused) throw new ApiError(409, 'pause_delivery_before_connecting');
+            finishing = true;
             await unified.finish(query.get('code') || ''); result = 'connected';
           }
-        } catch (e) { result = e instanceof ApiError ? e.message : 'instagram_unified_setup_failed'; }
+        } catch (e) {
+          if (!finishing) unified?.report(callbackStage, 'failed');
+          result = e instanceof ApiError ? e.message : 'instagram_unified_setup_failed';
+        }
         // Fixed same-origin destination. No code/token or upstream error goes to the UI.
         res.writeHead(303, { Location: '/admin/social?instagram=' + encodeURIComponent(result) }); return res.end();
       }
@@ -210,7 +218,7 @@ export function createDisplayServer(config: ServerConfig, feed: Feed | null, dis
             if (path === '/api/admin/social/login' && req.method === 'GET') {
               let connected = false;
               try { connected = !!instagram.unified(); } catch { /* Reconnection must remain available for invalid/reconfigured credentials. */ }
-              return json(res, 200, { configured: !!unified, connected, redirectUrl: config.publicOrigin ? config.publicOrigin + CALLBACK : null, webhookUrl: config.publicOrigin ? config.publicOrigin + UNIFIED_WEBHOOK : null });
+              return json(res, 200, { configured: !!unified, connected, lastAttempt: unified?.lastAttempt() || null, redirectUrl: config.publicOrigin ? config.publicOrigin + CALLBACK : null, webhookUrl: config.publicOrigin ? config.publicOrigin + UNIFIED_WEBHOOK : null });
             }
             if (path === '/api/admin/social/login' && req.method === 'POST') {
               if (!unified) throw new ApiError(503, 'instagram_unified_not_configured');

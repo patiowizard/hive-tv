@@ -5,9 +5,11 @@ import { ApiError } from '../player.ts';
 
 export interface UnifiedConfig { appId: string; configId: string; appSecret: string; }
 export interface UnifiedCredential { token: string; accountId: string; username: string; businessId: string; configId: string; appId: string; connectedAt: number; }
+export interface LoginAttempt { at: number; stage: string; result: 'started' | 'failed' | 'cancelled' | 'connected'; httpStatus?: number; metaCode?: number; metaSubcode?: number; }
 export const CALLBACK = '/api/social/instagram/callback';
 export const UNIFIED_WEBHOOK = '/api/webhooks/instagram/unified';
 const FILE = 'instagram-unified.json';
+const STATUS_FILE = 'instagram-login-status.json';
 export function readUnified(dir: string, config?: UnifiedConfig): UnifiedCredential | null {
   if (!config) return null;
   const file = join(dir, FILE);
@@ -25,12 +27,34 @@ export class UnifiedLogin {
   constructor(config: UnifiedConfig, origin: string, dir: string, version: string, request = fetch, now = Date.now) {
     this.config = config; this.origin = origin; this.dir = dir; this.version = version; this.request = request; this.now = now;
   }
+  report(stage: string, result: LoginAttempt['result'], details: Partial<Pick<LoginAttempt, 'httpStatus' | 'metaCode' | 'metaSubcode'>> = {}) {
+    // Only fixed stages and numeric codes: never persist callback URLs, state, codes,
+    // tokens, upstream error messages or full responses.
+    const attempt: LoginAttempt = { at: this.now(), stage, result };
+    for (const key of ['httpStatus', 'metaCode', 'metaSubcode'] as const) if (Number.isSafeInteger(details[key])) attempt[key] = details[key];
+    try {
+      mkdirSync(this.dir, { recursive: true, mode: 0o700 });
+      const tmp = join(this.dir, STATUS_FILE + '.' + randomBytes(8).toString('hex') + '.tmp');
+      writeFileSync(tmp, JSON.stringify(attempt), { mode: 0o600, flag: 'wx' }); renameSync(tmp, join(this.dir, STATUS_FILE));
+    } catch { /* Diagnostics must not replace the actual login result. */ }
+  }
+  lastAttempt(): LoginAttempt | null {
+    try {
+      const d = JSON.parse(readFileSync(join(this.dir, STATUS_FILE), 'utf8'));
+      const stages = ['login_started', 'callback_received', 'validate_state', 'delivery_gate', 'code_exchange', 'business_discovery', 'account_discovery', 'subscribe_comments', 'verify_subscription', 'save_credential', 'complete'];
+      if (!Number.isSafeInteger(d.at) || !stages.includes(d.stage) || !['started','failed','cancelled','connected'].includes(d.result)) return null;
+      const out: LoginAttempt = { at: d.at, stage: d.stage, result: d.result };
+      for (const key of ['httpStatus','metaCode','metaSubcode'] as const) if (Number.isSafeInteger(d[key])) out[key] = d[key];
+      return out;
+    } catch { return null; }
+  }
   start() {
     for (const [key, expires] of this.pending) if (expires <= this.now()) this.pending.delete(key);
     if (this.pending.size >= 20) throw new ApiError(429, 'too_many_login_attempts');
     const state = randomBytes(32).toString('base64url'); this.pending.set(state, this.now() + 10 * 60_000);
     const url = new URL('https://www.facebook.com/dialog/oauth');
-    url.search = new URLSearchParams({ client_id: this.config.appId, config_id: this.config.configId, redirect_uri: this.origin + CALLBACK, response_type: 'code', prompt: 'login', state }).toString();
+    url.search = new URLSearchParams({ client_id: this.config.appId, config_id: this.config.configId, redirect_uri: this.origin + CALLBACK, response_type: 'code', override_default_response_type: 'true', prompt: 'login', state }).toString();
+    this.report('login_started', 'started');
     return { url: url.href, state };
   }
   consume(state: string, cookie: string | undefined) {
@@ -40,6 +64,10 @@ export class UnifiedLogin {
     if (!expires || expires <= this.now()) throw new ApiError(400, 'instagram_login_expired');
   }
   async finish(code: string) {
+    let stage = 'code_exchange';
+    let numeric: Partial<Pick<LoginAttempt, 'httpStatus' | 'metaCode' | 'metaSubcode'>> = {};
+    try {
+    this.report(stage, 'started');
     if (!code || code.length > 8192) throw new ApiError(400, 'instagram_login_code_missing');
     // Server-to-server only. Never return upstream errors: they may echo credentials.
     const exchange = new URL(`https://graph.facebook.com/${this.version}/oauth/access_token`);
@@ -47,35 +75,40 @@ export class UnifiedLogin {
     let token: string;
     try {
       const r = await this.request(exchange, { signal: AbortSignal.timeout(15000) }); const d = await r.json();
+      numeric = { httpStatus: r.status, metaCode: d.error?.code, metaSubcode: d.error?.error_subcode };
       if (!r.ok || typeof d.access_token !== 'string' || !d.access_token) throw 0;
       token = d.access_token;
     } catch { throw new ApiError(502, 'instagram_code_exchange_failed'); }
-    const call = async (path: string, body?: object): Promise<any> => {
+    const call = async (phase: string, path: string, body?: object): Promise<any> => {
+      stage = phase; numeric = {}; this.report(stage, 'started');
       try {
         const r = await this.request(`https://graph.facebook.com/${this.version}/${path}`, { method: body ? 'POST' : 'GET', headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(15000) });
-        const d = await r.json(); if (!r.ok || d.error) throw 0; return d;
+        const d = await r.json(); numeric = { httpStatus: r.status, metaCode: d.error?.code, metaSubcode: d.error?.error_subcode }; if (!r.ok || d.error) throw 0; return d;
       } catch { throw new ApiError(502, 'instagram_unified_setup_failed'); }
     };
-    const business = await call('me?fields=client_business_id');
+    const business = await call('business_discovery', 'me?fields=client_business_id');
     if (!/^\d+$/.test(String(business.client_business_id || ''))) throw new ApiError(400, 'instagram_business_missing');
     let account: any;
     let after = '';
     for (let page = 0; page < 10; page++) {
-      const d = await call('me/assigned_instagram_accounts?fields=id,username&limit=100' + (after ? '&after=' + encodeURIComponent(after) : ''));
+      const d = await call('account_discovery', 'me/assigned_instagram_accounts?fields=id,username&limit=100' + (after ? '&after=' + encodeURIComponent(after) : ''));
       account = d.data?.find((a: any) => a.username === 'hive.purdue' && /^\d+$/.test(String(a.id)));
       if (account || !d.paging?.next || !d.paging?.cursors?.after) break;
       after = d.paging.cursors.after;
     }
     if (!account) throw new ApiError(400, 'hive_instagram_account_not_shared');
     // Separate subscription: the legacy Instagram Login subscription does not migrate.
-    const subscribed = await call(`${account.id}/subscribed_apps`, { subscribed_fields: 'comments' });
+    const subscribed = await call('subscribe_comments', `${account.id}/subscribed_apps`, { subscribed_fields: 'comments' });
     if (subscribed.success !== true) throw new ApiError(502, 'instagram_subscription_failed');
-    const verified = await call(`${account.id}/subscribed_apps`);
+    const verified = await call('verify_subscription', `${account.id}/subscribed_apps`);
     if (!verified.data?.some((a: any) => String(a.id) === this.config.appId && a.subscribed_fields?.includes('comments'))) throw new ApiError(502, 'instagram_subscription_unverified');
+    stage = 'save_credential'; numeric = {};
     const credential: UnifiedCredential = { token, accountId: String(account.id), username: account.username, businessId: String(business.client_business_id), appId: this.config.appId, configId: this.config.configId, connectedAt: this.now() };
     mkdirSync(this.dir, { recursive: true, mode: 0o700 }); const file = join(this.dir, FILE);
     try { const backup = file + '.bak-' + randomBytes(8).toString('hex'); copyFileSync(file, backup); chmodSync(backup, 0o600); } catch (e) { if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e; }
     const tmp = file + '.' + randomBytes(8).toString('hex') + '.tmp';
     writeFileSync(tmp, JSON.stringify(credential), { mode: 0o600, flag: 'wx' }); chmodSync(tmp, 0o600); renameSync(tmp, file);
+    this.report('complete', 'connected');
+    } catch (e) { this.report(stage, 'failed', numeric); throw e; }
   }
 }
