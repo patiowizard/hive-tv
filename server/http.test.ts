@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
@@ -10,6 +10,44 @@ import { createDisplayServer } from './http.ts';
 import { createSession, validSession, COOKIE_NAME, sessionCookie } from './session.ts';
 
 const key = 'test-access01';
+
+test('public media serves carousel children and legacy posts while rejecting invalid filenames', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'hive-carousel-http-'));
+  const config = parseConfig({ HIVE_PUBLIC_DISPLAY: 'true', HIVE_TV_STATE_DIR: directory });
+  const mediaDir = join(directory, 'media');
+  await mkdir(mediaDir);
+  const files = ['ig-100.jpg', 'ig-100.mp4', 'ig-100-200.jpg', 'ig-100-201.mp4'];
+  for (const file of files) await writeFile(join(mediaDir, file), 'media-bytes');
+  const server = createDisplayServer(config, null, directory);
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const request = (file: string, range?: string) => new Promise<{ status: number; type: string; body: string }>((resolve, reject) => {
+    const req = httpRequest(`${base}/api/media/${file}`, { headers: { Host: 'localhost:4174', ...(range ? { Range: range } : {}) } }, res => {
+      const chunks: Buffer[] = [];
+      res.on('data', chunk => chunks.push(chunk));
+      res.on('end', () => resolve({ status: res.statusCode!, type: String(res.headers['content-type']), body: Buffer.concat(chunks).toString() }));
+    });
+    req.on('error', reject);
+    req.end();
+  });
+  try {
+    for (const file of files) {
+      const result = await request(file);
+      assert.equal(result.status, 200, file);
+      assert.equal(result.body, 'media-bytes');
+      assert.equal(result.type, file.endsWith('.mp4') ? 'video/mp4' : 'image/jpeg');
+    }
+    const range = await request('ig-100-201.mp4', 'bytes=0-4');
+    assert.equal(range.status, 206);
+    assert.equal(range.body, 'media');
+    for (const file of ['ig-100-202.jpg', 'ig-100-200-300.jpg', 'ig-100-secret.jpg', 'ig-100-200.svg', '%2e%2e%2fserver.env']) {
+      assert.equal((await request(file)).status, 404, file);
+    }
+  } finally {
+    await new Promise<void>(resolve => server.close(() => resolve()));
+    await rm(directory, { recursive: true, force: true });
+  }
+});
 
 test('session cookies expire, reject tampering, and rotate with the display key', () => {
   const now = 1_800_000_000_000;

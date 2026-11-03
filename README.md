@@ -31,6 +31,10 @@ node scripts/production.mjs     # API plus initial/ten-minute social refresh
 
 `npm start` serves the app only; use the production runner/container for unattended social updates. Setup/connector details: [Slack](docs/slack.md), [social](docs/social.md), [Microsoft, deferred](docs/microsoft-outlook.md). Source credentials and admin codes stay in private configuration outside git. Defaults require a display login when Slack is configured; production explicitly sets `HIVE_PUBLIC_DISPLAY=true`. `HIVE_ADMIN_ACCESS_KEY` is always separate.
 
+## Carousel media fix — 2026-11-03 (local, awaiting deployment)
+
+Live inspection confirmed all three Instagram carousel image URLs returned404. The feed already contained the ordered children; the server media route only accepted single-post filenames. The route now accepts the optional numeric child ID while preserving strict filename validation. HTTP regression coverage verifies legacy images/video, carousel images/video, byte ranges and invalid filenames. All149 tests and the production build pass. This change is local; production has not been updated. No new state, credential, worker or domain dependency is introduced.
+
 ## Display and schedule
 
 The initial schedule is HIVE artwork → social → Slack, each 120 seconds, with the final second used for the fade. The admin panel saves per-slide durations of 3–3,600 whole seconds, enable/disable choices, order and up to twenty slides including uploaded images. Social and Slack cycle through their checked sources on successive automatic loops. In **Slides & timing**, choose Instagram/LinkedIn and #announcements/#social-events independently, then save the schedule. Manual selections hold until an admin resumes; resume begins at the selected slide.

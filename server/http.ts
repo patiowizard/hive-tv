@@ -275,7 +275,7 @@ export function createDisplayServer(config: ServerConfig, feed: Feed | null, dis
           res.writeHead(200, { 'Content-Type': MIME[extname(filename)]!, 'Content-Length': content.length, 'Cache-Control': 'private, no-store', Vary: 'Cookie' });
           return res.end(req.method === 'HEAD' ? undefined : content);
         }
-        const media = /^\/api\/media\/(ig-\d+\.(mp4|jpg))$/.exec(path);
+        const media = /^\/api\/media\/(ig-\d+(?:-\d+)?\.(mp4|jpg))$/.exec(path);
         if (media) return await sendMedia(req, res, join(config.stateDir, 'media', media[1]!));
         return json(res, 404, { error: 'not_found' });
       }
