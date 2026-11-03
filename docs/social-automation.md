@@ -4,7 +4,7 @@ Deployed from `feature/social-automation` at `74455ab`, 2026-10-24. Delivery rem
 
 ## Existing app audit
 
-The [Unified Login migration](#unified-login-migration--2026-11-02) was deployed from a79117f on 2026-11-02 with parent-app credentials configured and verified. Browser onboarding and actual new comment/event testing remain pending; Social uses its preserved legacy credential until onboarding succeeds.
+The [Unified Login migration](#unified-login-migration--2026-11-02) is deployed from 8a0cd38 on 2026-11-02 with parent-app credentials configured and verified. Browser onboarding and actual new comment/event testing remain pending; Social uses its preserved legacy credential until onboarding succeeds.
 
 Read-only checks of the existing local external token on 2026-10-24 verified account `@hive.purdue`, ID `39304344829209849`, and successful comment reads. No comment content was retained. `GET /{account-id}/subscribed_apps` returned an empty list. Token-scope enumeration was unsupported, so no exact granted-scope list is claimed. The local config lacked the new account-ID setting, app secret, verify token and live-send opt-in. Production configuration and Meta dashboard review/business verification were not inspected or changed.
 
@@ -242,3 +242,6 @@ The user supplied Meta's successful business-connection confirmation followed by
 Added protected instagram-login-status.json with only timestamp, fixed processing stage/result and optional numeric HTTP/Meta error codes. It never contains the authorization code, OAuth state, token, full callback URL or raw upstream errors. Social displays this last attempt inside the connection panel, including whether Meta has not reached our callback yet. The authenticated login readiness API returns the sanitized status across page reloads; closing a tab no longer loses the diagnostic. One-use browser-bound OAuth state still expires normally and is not persisted across server restarts.
 
 Coverage now checks the response-type override, sanitized failure codes, persisted status, allowlisted response fields and callback cancellation status. All135 tests and the production build pass. The status file is private runtime data, outside git and public TV APIs, and must retain mode600 on migration.
+
+
+Follow-up rollout: deployed 8a0cd38 as image e9b1bc8481340d70cbff8e7a1893f2b630f3401363ea80c0740e846bef87f26a through the unchanged template. All135 tests/build and runtime/API checks pass; delivery remains disabled/paused and no Unified credential exists before the next fresh user authorization. Private config/player/template checks match the pre-rollout baseline. One stopped rollback remains; the deployment guide owns its name/archive paths. The earlier failed return cannot be reconstructed retroactively from the new status file. Ask the user to reload Social, start from Connect, complete Meta's blue Finish button, and inspect the new persistent status. No retirement/publication requirement bypass is claimed.
