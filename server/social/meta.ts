@@ -49,7 +49,7 @@ export class InstagramClient {
         if (result.commentAccess !== 'verified') result.issue = 'Meta returned no comment records. Endpoint reachability does not verify comment visibility.';
       } catch { result.issue = 'Comment access could not be verified. Reauthorize with Instagram comment-management permission.'; }
       if (result.verifiedAccount) {
-        try { const sub = await this.call(`${result.accountId}/subscribed_apps`,undefined,5000); result.subscription = sub.data?.some((s: any) => (!this.unified() || String(s.id) === this.config.unified!.appId) && s.subscribed_fields?.includes('comments')) ? 'subscribed' : 'missing'; }
+        try { const sub = await this.call(`${result.accountId}/subscribed_apps`,undefined,5000); result.subscription = sub.data?.some((s: any) => (!this.unified() || String(s.app_id || s.id) === this.config.unified!.appId) && s.subscribed_fields?.includes('comments')) ? 'subscribed' : 'missing'; }
         catch { result.issue = 'Could not verify comments subscription. Check Meta app permissions and account subscription.'; }
       }
     } catch { result.issue = 'Instagram connection unavailable. Reauthorize the existing Instagram Login app and save its token privately.'; }

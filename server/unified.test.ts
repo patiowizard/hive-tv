@@ -89,7 +89,50 @@ test('failed or wrong-account onboarding never replaces the previous credential 
     });
     await assert.rejects(wrong.finish('code'), /hive_instagram_account_not_shared/);
     assert.equal(readFileSync(join(dir, 'instagram-unified.json'), 'utf8'), before);
+    const candidate = JSON.parse(readFileSync(join(dir, 'instagram-unified-candidate.json'), 'utf8'));
+    assert.equal(candidate.token, 'other-token');
+    assert.equal(candidate.appId, config.appId);
+    assert.equal(statSync(join(dir, 'instagram-unified-candidate.json')).mode & 0o777, 0o600);
+    assert.equal(readUnified(dir, config)?.token, saved.token);
   } finally { cleanup(dir); }
+});
+test('a saved authorization resolves the pinned HIVE account when assigned accounts is empty', async () => {
+  const dir = temp();
+  try {
+    const scoped = { ...config, expectedAccountId: '300' };
+    const seen: string[] = [];
+    const login = new UnifiedLogin(scoped, env.HIVE_PUBLIC_ORIGIN, dir, 'v26.0', async (input, init) => {
+      const u = new URL(String(input)); seen.push(u.pathname);
+      assert.equal(new Headers(init?.headers).get('Authorization'), 'Bearer saved-private-authorization');
+      assert.ok(!u.href.includes('saved-private-authorization'));
+      if (u.pathname.endsWith('/assigned_instagram_accounts')) return Response.json({ data: [] });
+      if (u.pathname === '/v26.0/300') return Response.json({ id: '300', username: 'hive.purdue' });
+      if (u.pathname.endsWith('/subscribed_apps')) return Response.json(init?.method === 'POST' ? { success: true } : { data: [{ app_id: '100', subscribed_fields: ['comments'] }] });
+      return Response.json({ client_business_id: '400' });
+    });
+    await login.complete('saved-private-authorization');
+    assert.equal(readUnified(dir, scoped)?.accountId, '300');
+    assert.equal(login.lastAttempt()?.result, 'connected');
+    assert.ok(!seen.some(p => p.includes('/oauth/')));
+    assert.ok(!seen.some(p => p.endsWith('/messages') || p.endsWith('/replies')));
+  } finally { cleanup(dir); }
+});
+test('pinned-account fallback requires the HIVE profile and this parent app comments subscription', async () => {
+  for (const scenario of ['wrong_profile', 'wrong_app']) {
+    const dir = temp();
+    try {
+      const login = new UnifiedLogin({ ...config, expectedAccountId: '300' }, env.HIVE_PUBLIC_ORIGIN, dir, 'v26.0', async (input, init) => {
+        const u = new URL(String(input));
+        if (u.pathname.endsWith('/assigned_instagram_accounts')) return Response.json({ data: [] });
+        if (u.pathname === '/v26.0/300') return Response.json({ id: '300', username: scenario === 'wrong_profile' ? 'another_account' : 'hive.purdue' });
+        if (u.pathname.endsWith('/subscribed_apps')) return Response.json(init?.method === 'POST' ? { success: true } : { data: [{ app_id: '999', subscribed_fields: ['comments'] }] });
+        return Response.json({ client_business_id: '400' });
+      });
+      await assert.rejects(login.complete('candidate-authorization'), scenario === 'wrong_profile' ? /account_not_shared/ : /subscription_unverified/);
+      assert.equal(existsSync(join(dir, 'instagram-unified.json')), false);
+      assert.equal(existsSync(join(dir, 'instagram-unified-candidate.json')), true);
+    } finally { cleanup(dir); }
+  }
 });
 test('Unified Login fails closed on configuration mismatch instead of falling back to legacy', () => {
   const dir = temp(); try { seed(dir); assert.throws(() => readUnified(dir, { ...config, configId: '201' }), /reconnect/); } finally { cleanup(dir); }
@@ -114,7 +157,7 @@ test('Unified client uses explicit account paths on Facebook Graph, never /me as
       const u = new URL(String(input)); seen.push(u.pathname);
       assert.equal(u.host, 'graph.facebook.com'); assert.ok(!/\/me(?:\/|$)/.test(u.pathname));
       assert.equal(new Headers(init?.headers).get('Authorization'), 'Bearer ' + saved.token);
-      const data = u.pathname.endsWith('/subscribed_apps') ? { data: [{ id: '100', subscribed_fields: ['comments'] }] } : u.pathname.endsWith('/comments') ? { data: [] } : u.pathname.endsWith('/media') ? { data: [{ id: '500' }] } : { id: '300', username: 'hive.purdue' };
+      const data = u.pathname.endsWith('/subscribed_apps') ? { data: [{ app_id: '100', subscribed_fields: ['comments'] }] } : u.pathname.endsWith('/comments') ? { data: [] } : u.pathname.endsWith('/media') ? { data: [{ id: '500' }] } : { id: '300', username: 'hive.purdue' };
       return Response.json(data);
     });
     const connection = await client.connection(env.HIVE_PUBLIC_ORIGIN);

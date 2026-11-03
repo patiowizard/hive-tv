@@ -94,7 +94,7 @@ export function parseConfig(env: NodeJS.ProcessEnv, configPath = '(environment)'
   if (unifiedValues.some(Boolean)) {
     const [appId, configId, appSecret] = unifiedValues;
     if (!/^\d+$/.test(appId!) || !/^\d+$/.test(configId!) || !appSecret || !publicOrigin || !adminKey) throw new Error('Unified Login requires Meta app ID, configuration ID, parent app secret, HTTPS origin and admin key');
-    unified = { appId: appId!, configId: configId!, appSecret };
+    unified = { appId: appId!, configId: configId!, appSecret, ...(webhookAccountId ? { expectedAccountId: webhookAccountId } : {}) };
     social.unified = unified;
   }
   return { social, unified, host, port, publicOrigin, displayKey, adminKey, publicDisplay, stateDir, requireAuth, slack, missingSlackFields, configPath };
