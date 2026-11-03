@@ -31,9 +31,9 @@ node scripts/production.mjs     # API plus initial/ten-minute social refresh
 
 `npm start` serves the app only; use the production runner/container for unattended social updates. Setup/connector details: [Slack](docs/slack.md), [social](docs/social.md), [Microsoft, deferred](docs/microsoft-outlook.md). Source credentials and admin codes stay in private configuration outside git. Defaults require a display login when Slack is configured; production explicitly sets `HIVE_PUBLIC_DISPLAY=true`. `HIVE_ADMIN_ACCESS_KEY` is always separate.
 
-## Carousel media fix — 2026-11-03 (local, awaiting deployment)
+## Carousel media fix — 2026-11-03 (deployed)
 
-Live inspection confirmed all three Instagram carousel image URLs returned404. The feed already contained the ordered children; the server media route only accepted single-post filenames. The route now accepts the optional numeric child ID while preserving strict filename validation. HTTP regression coverage verifies legacy images/video, carousel images/video, byte ranges and invalid filenames. All149 tests and the production build pass. This change is local; production has not been updated. No new state, credential, worker or domain dependency is introduced.
+Live inspection confirmed all three Instagram carousel image URLs returned404. The feed already contained the ordered children; the server media route only accepted single-post filenames. The route now accepts the optional numeric child ID while preserving strict filename validation. HTTP regression coverage verifies legacy images/video, carousel images/video, byte ranges and invalid filenames. All149 tests and the production build pass. Deployed from bf6b308; live image requests return200 and browser playback advanced through pages1,2,3. No new state, credential, worker or domain dependency is introduced.
 
 ## Display and schedule
 

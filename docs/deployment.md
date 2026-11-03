@@ -4,6 +4,14 @@ Ten-minute social polling was pushed and deployed on 2026-10-26 from `9c02dc0`. 
 
 Deployed on 2026-10-23 after the user's explicit approval of the hostname, NPM route, host 4174 and /mnt/user/appdata/hive-tv state directory. Public display: https://hive.andresmakes.net/display. Protected admin: https://hive.andresmakes.net/admin.
 
+## Current carousel-media rollout — 2026-11-03
+
+User authorized “dewploy g”. Deployed app bf6b308 as image sha256:70631ad59151dfbd2d8af599c37eb7cdde07a87c1b44a64b4ad62acfa7828d46 through the unchanged Unraid template. This corrects the media-route filename matcher for carousel children; no new hostname, state, credential or worker dependency. No push was requested or performed.
+
+Protected consistent state backup taken with production stopped: /mnt/user/appdata/hive-tv-state-backup-20261103-carousel-bf6b308.tgz (mode600). Template backup: /boot/config/plugins/dockerMan/templates-user/my-HIVE-TV.xml.bak-20261103-carousel-bf6b308. Production1d794d964c64 is healthy; sole stopped rollback HIVE-TV-backup-2026-11-03-1828 (ee30db9db3cc) retains image fce5f5794855e5cdc2e66df64404f5d441cfab57b51a9cd9f1b853853bb57e93, tagged hive-tv:rollback-before-carousel-bf6b308. Superseded stopped container c8d027dc712c (HIVE-TV-backup-2026-11-03) removed under the standing retention protocol. Template, Websites membership/collapsed settings and production-only autostart remain unchanged.
+
+Live browser checks: all three carousel images return200 and decode at1080px wide; observed page1 →2 →3 with forward track movement. HTTPS health/display/admin return200; anonymous settings/Social state return401. All149 tests, build and XML validation pass; runtime Node24, Chromium as UID99, ffprobe, qrencode and yt-dlp pass. Startup refresh finished; no new kernel storage errors during rollout (the last recorded BTRFS error predates it on2026-11-02). Protected config, player settings, both active Instagram credentials, template, autostart and Folder View checksums match before-state. All three rule records hash identically and global delivery pause remainsfalse. No experimental sends or rule changes. Physical TV/HDMI, interactive Unraid GUI and a subsequent ten-minute refresh interval were not observed.
+
 ## Current button-option rollout — 2026-11-03
 
 User authorized “Okay, this is done. Thank you. Push it, deploy it, etc.”. Pushed feature/social-automation and deployed app b78c3bc as image sha256:fce5f5794855e5cdc2e66df64404f5d441cfab57b51a9cd9f1b853853bb57e93 through the unchanged Unraid template. The button editor/preview is now available in production, but no real Instagram button reply has been tested or claimed successful. Both pre-existing enabled rules were preserved as text-link rules with unchanged IDs, text and delivery history. Delivery was paused for the backup/rollout, then restored to its prior live state: sendsAllowed=true and paused=false. No experimental button rule was created or enabled.
