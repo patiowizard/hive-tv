@@ -37,4 +37,4 @@ Follow [deployment and domain migration](deployment.md). The player and admin us
 Agent ownership and the system map are in [AGENTS.md](../AGENTS.md). API and persistence details are in [admin-api.md](admin-api.md).
 
 ### Clock
-Select **Clock → Show & hold** in AV to keep the live clock on the display. It uses Archivo Black, HIVE gold slants and honeycomb, and America/Indiana/Indianapolis time with seconds. Resume returns to rotation; Clock can also be disabled in the schedule.
+Select **Clock → Show & hold** in AV to keep the live clock on the display. It uses Archivo Black, HIVE gold slants and honeycomb, and America/Indiana/Indianapolis time with hours, minutes and AM/PM. Resume returns to rotation; Clock can also be disabled in the schedule.
