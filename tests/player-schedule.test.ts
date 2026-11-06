@@ -158,3 +158,14 @@ test('manual holds can show a source excluded from automatic rotation', () => {
   assert.equal(playerPositionAt(s, 190_000)!.channel, 'announcements');
   assert.equal(playerPositionAt(s, 250_000)!.channel, 'announcements');
 });
+
+ test('clock hold selects the clock instead of falling back to HIVE', () => {
+  const settings = structuredClone(DEFAULT_SETTINGS);
+  settings.playback = { mode: 'hold', slideId: 'clock', platform: null, startedAt: 1000 };
+  for (const now of [1000, 61000, 3601000]) {
+    const position = playerPositionAt(settings, now);
+    assert.equal(position?.slide.kind, 'clock');
+    assert.equal(position?.nextSlide.kind, 'clock');
+    assert.equal(position?.fadeProgress, null);
+  }
+});

@@ -7,7 +7,7 @@ export const PLAYER_FADE_MS = 1_000;
 
 export function enabledSlides(settings: PlayerSettings): SlideConfig[] {
   return settings.slides.filter(slide => slide.enabled &&
-    ['logo', 'social', 'slack', 'image'].includes(slide.kind) &&
+    ['logo', 'social', 'slack', 'image', 'clock'].includes(slide.kind) &&
     Number.isFinite(slide.durationSeconds) && slide.durationSeconds > 0);
 }
 
