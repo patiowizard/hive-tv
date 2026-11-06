@@ -1,3 +1,4 @@
+import { ClockSlide } from '../components/ClockSlide.tsx';
 import { memo, useEffect } from 'react';
 import { LogoSlide } from '../components/LogoSlide.tsx';
 import { SlackSlide } from '../components/SlackSlide.tsx';
@@ -41,6 +42,7 @@ function DisplayContent({ settings, clockOffset }: { settings: PlayerSettings; c
       return <div key={slide.id} className={`layer layer--${state}`}
         style={{ transitionDuration: `${position.fadeMs}ms` }} aria-hidden={!active} inert={!active}>
         {slide.kind === 'logo' ? <DisplayLogo imageUrl={slide.imageUrl} />
+          : slide.kind === 'clock' ? <ClockSlide now={now} />
           : slide.kind === 'social' ? <DisplaySocial data={data.social} platform={platform} active={active} budgetMs={budgetMs} />
           : slide.kind === 'slack' ? <DisplaySlack data={data.slack} channel={channel} active={active} now={Math.floor(now / 15_000) * 15_000} />
           : <section className="slide slide--logo"><DisplayImage src={slide.imageUrl} alt={slide.title} /></section>}

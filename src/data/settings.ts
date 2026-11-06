@@ -7,7 +7,7 @@ export const SLIDE_VARIANTS = { social: PLATFORMS, slack: SLACK_CHANNELS } as co
 /** Shared, durable TV schedule and remote-control API contract. */
 export interface SlideConfig {
   id: string;
-  kind: 'logo' | 'social' | 'slack' | 'image';
+  kind: 'logo' | 'social' | 'slack' | 'image' | 'clock';
   title: string;
   durationSeconds: number;
   enabled: boolean;
@@ -42,6 +42,7 @@ export const DEFAULT_SETTINGS: PlayerSettings = {
     { id: 'logo', kind: 'logo', title: 'HIVE', durationSeconds: 120, enabled: true },
     { id: 'social', kind: 'social', title: 'Social', durationSeconds: 120, enabled: true },
     { id: 'slack', kind: 'slack', title: 'Slack', durationSeconds: 120, enabled: true },
+    { id: 'clock', kind: 'clock', title: 'Clock', durationSeconds: 120, enabled: true },
   ],
   playback: { mode: 'auto', slideId: null, platform: null, startedAt: 0 },
 };

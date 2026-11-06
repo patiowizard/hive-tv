@@ -197,3 +197,5 @@ NPM host6 settings/config backup: /data/nginx/proxy_host/6.conf.bak-2026-11-03T0
 
 
 Receipt-trace cleanup after successful real delivery: host backup /data/nginx/proxy_host/6.conf.bak-2026-11-03T02-32-48-885Z-receipt-disabled with protected .json before-state. Restored Unified access_log off through NPM’s host model as app, preserving routing/certificate/ports. Nginx reload and HTTPS health passed. The global safe-format declaration and existing receipt file remain as inactive diagnostic evidence; no log deletion or application restart occurred. Signature-valid matching real comment ingestion is verified, but no general app-mode/role-policy exemption or outbound-send readiness is inferred.
+
+Clock slide: built into the player and available in AV Show & hold. Existing saved schedules gain the Clock entry on load; other settings and playback are preserved. No new hostname, external service, secret or worker. Future migration retains the browser Intl timezone America/Indiana/Indianapolis.

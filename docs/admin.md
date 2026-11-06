@@ -35,3 +35,6 @@ If another admin changes the schedule while you have unsaved edits, the panel pr
 Follow [deployment and domain migration](deployment.md). The player and admin use same-origin `/api` URLs; neither contains the current hostname. Preserve the private state directory, change `HIVE_PUBLIC_ORIGIN`, configure the new HTTPS proxy/DNS, restart and sign in on the new hostname. Cookies do not transfer between domains. Embedding this app into HIVE's site needs the display/admin routes, API, uploads and frontend assets routed together, or a coordinated change to their base paths.
 
 Agent ownership and the system map are in [AGENTS.md](../AGENTS.md). API and persistence details are in [admin-api.md](admin-api.md).
+
+### Clock
+Select **Clock → Show & hold** in AV to keep the live clock on the display. It uses Archivo Black, HIVE gold slants and honeycomb, and America/Indiana/Indianapolis time with seconds. Resume returns to rotation; Clock can also be disabled in the schedule.

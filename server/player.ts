@@ -27,7 +27,7 @@ export function validateSlides(value: unknown): SlideConfig[] {
     if (!record(item) || !exactKeys(item, ['id', 'kind', 'title', 'durationSeconds', 'enabled', 'imageUrl', 'variants'])) invalid();
     const { id, kind, title, durationSeconds, enabled, imageUrl, variants } = item;
     if (typeof id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(id) || ids.has(id)) invalid();
-    if (typeof kind !== 'string' || !['logo', 'social', 'slack', 'image'].includes(kind)) invalid();
+    if (typeof kind !== 'string' || !['logo', 'social', 'slack', 'image', 'clock'].includes(kind)) invalid();
     if (kind !== 'image') {
       if (kinds.has(String(kind)) || id !== kind) invalid();
       kinds.add(String(kind));
@@ -45,7 +45,7 @@ export function validateSlides(value: unknown): SlideConfig[] {
     ids.add(id);
     return { id, kind: kind as SlideConfig['kind'], title: title.trim(), durationSeconds: Number(durationSeconds), enabled, ...(imageUrl ? { imageUrl: imageUrl as string } : {}), ...(variants !== undefined ? { variants: variants as SlideConfig['variants'] } : {}) };
   });
-  if (kinds.size !== 3 || !slides.some(slide => slide.enabled)) invalid();
+  if (!['logo', 'social', 'slack'].every(kind => kinds.has(kind)) || !slides.some(slide => slide.enabled)) invalid();
   return slides;
 }
 
@@ -151,6 +151,7 @@ export class PlayerStore {
       const data: unknown = JSON.parse(await readFile(this.file, 'utf8'));
       if (!record(data) || !Number.isSafeInteger(data.revision) || Number(data.revision) < 0 || typeof data.updatedAt !== 'string' || !Number.isFinite(Date.parse(data.updatedAt)) || !record(data.playback)) throw new Error('invalid state');
       const slides = validateSlides(data.slides), playback = data.playback;
+      if (!slides.some(slide => slide.kind === 'clock')) slides.push(structuredClone(DEFAULT_SETTINGS.slides.find(slide => slide.kind === 'clock')!));
       if (!['auto', 'hold'].includes(String(playback.mode)) || !Number.isSafeInteger(playback.startedAt) || Number(playback.startedAt) < 0 || ![null, ...HELD_VARIANTS.social, ...HELD_VARIANTS.slack].includes(playback.platform as never) || (playback.slideId !== null && !slides.some(slide => slide.id === playback.slideId && slide.enabled)) || (playback.mode === 'hold' && playback.slideId === null) || (playback.mode === 'auto' && playback.platform !== null)) throw new Error('invalid state');
       if (playback.platform !== null && !slides.some(slide => slide.id === playback.slideId && variantFits(slide, playback.platform))) throw new Error('invalid state');
       await this.checkUploads(slides);

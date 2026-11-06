@@ -262,3 +262,9 @@ ul, ol { list-style: none; }
 .wake-status { position: fixed; z-index: 100; left: 24px; bottom: 24px; width: min(560px, calc(100vw - 48px)); padding: 20px; border: 2px solid var(--gold); background: var(--black); color: var(--white); font: 500 24px/1.4 'Barlow', sans-serif; cursor: auto; }
 .wake-status strong, .wake-status a { color: var(--gold); }
 .wake-status p { margin: 0 0 12px; }
+
+.clock-slide{display:grid;place-items:center;overflow:hidden;background:var(--black)}
+.clock-slide time{position:relative;z-index:1;font-family:'Archivo Black',sans-serif;font-size:560px;font-variant-numeric:tabular-nums;letter-spacing:-.045em;line-height:1;color:var(--white)}
+.clock-honeycomb{position:absolute;inset:0;width:100%;height:100%}
+.clock-band{position:absolute;top:-540px;height:3240px;width:270px;transform:skewX(-13deg);background:var(--gold)}
+.clock-band--left{left:-270px;width:500px}.clock-band--right{right:-270px;width:500px}.clock-band--line{right:310px;width:38px;opacity:.45}
