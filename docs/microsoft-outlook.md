@@ -1,6 +1,6 @@
 # Outlook calendar setup and Purdue IT request
 
-Researched 2026-10-20 against official Microsoft documentation. Status: implemented and verified locally on 2026-11-10; not yet deployed. The following research records the original setup request. Purdue's internal app-registration approval workflow and hosting policy have not been verified. Ask the appropriate Purdue IT contact rather than assuming a particular form, department, or approval outcome.
+Researched 2026-10-20 against official Microsoft documentation. Status: deployed and verified on 2026-11-10 from 860e38e. The following research records the original setup request. Purdue's internal app-registration approval workflow and hosting policy have not been verified. Ask the appropriate Purdue IT contact rather than assuming a particular form, department, or approval outcome.
 
 ## What to request
 
@@ -88,10 +88,10 @@ Andres
 
 The backend reads the default calendar of `HIVE@purdue.edu` using the supplied app-only HIVE Calendar Integration registration. A live read succeeded; a different mailbox returned 403 in the setup check. The existing grant is Calendars.ReadWrite; this implementation only reads. The user approved showing all calendar events publicly, including events marked private. No body, attendees or join URLs are requested.
 
-Configure these four values together in protected `server.env` (or the runtime secret store): `MICROSOFT_TENANT_ID`, `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `MICROSOFT_CALENDAR_MAILBOX`. All absent means not configured; partial configuration fails startup. Local credentials are outside git in `~/.local/state/hive-tv/server.env`; they have not been copied to Unraid.
+Configure these four values together in protected `server.env` (or the runtime secret store): `MICROSOFT_TENANT_ID`, `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `MICROSOFT_CALENDAR_MAILBOX`. All absent means not configured; partial configuration fails startup. Local credentials are outside git in `~/.local/state/hive-tv/server.env`; the four Microsoft settings are also configured privately on Unraid following the approved rollout.
 
 The API process syncs at startup and every 60 seconds after the preceding request completes. `CALENDAR_POLL_SECONDS` accepts 30–3600, default 60. The display polls the API every ten seconds, so a normal change appears within roughly 70 seconds plus network latency. Rate limiting delays the next attempt; failed reads retain the last successful snapshot for up to 30 minutes, then show unavailable. Tokens are reused and renewed automatically; a revoked or expired client secret needs operator replacement. Events and tokens remain in memory and are refetched on restart.
 
 The slide begins today, shows the following six days, and includes the next Sunday when needed to keep a weekend together. Today is wider and gold; Saturday/Sunday share a 0.6-width column. Completed events disappear. Times use America/Indiana/Indianapolis and show start and end. Colon labels and trailing parentheses become title/detail fields; online locations and the default BHEE 270 room are hidden. Exact-time contained-title duplicates merge. Busy columns hold six seconds, scroll at 28 stage pixels/second, hold six seconds, then loop with edge fades.
 
-Calendar is available in AV slide selection/timing. Existing schedules gain it at the end without replacing other saved slides or timing. Local review uses isolated `/tmp/hive-tv-calcheck` player state held on calendar at `http://127.0.0.1:5173/display`. Production rollout remains separate. Migration requirements live in the [deployment inventory](deployment.md#domain-migration-and-a-future-hive-website).
+Calendar is available in AV slide selection/timing. Existing schedules gain it at the end without replacing other saved slides or timing. Local review uses isolated `/tmp/hive-tv-calcheck` player state held on calendar at `http://127.0.0.1:5173/display`. Production rollout is recorded in the deployment guide. Migration requirements live in the [deployment inventory](deployment.md#domain-migration-and-a-future-hive-website).

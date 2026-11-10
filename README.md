@@ -41,7 +41,7 @@ The initial schedule is HIVE artwork → social → Slack, each 120 seconds, wit
 
 The player uses a shared server-time anchor, so reloads and suspended clients catch up to the same schedule. Settings and holds survive server restarts. Unchanged settings polling does not remount the content. Image replacement waits for decoding and retains the previous working image if replacement fails. Images use contain sizing on black without cropping/stretching.
 
-The native stage is 3840 × 2160, uniformly scaled and letterboxed. The supplied default HIVE artwork remains unmodified. Reduced motion uses cuts. The local calendar implementation adds a rolling Outlook week with today first, stacked weekends and scrolling busy days. It is not deployed yet.
+The native stage is 3840 × 2160, uniformly scaled and letterboxed. The supplied default HIVE artwork remains unmodified. Reduced motion uses cuts. The deployed calendar implementation adds a rolling Outlook week with today first, stacked weekends and scrolling busy days. Deployed from 860e38e on 2026-11-10.
 
 Normal `/display` has no operator controls. For local review, `/display?preview=1` enables the legacy independent preview toolbar, keyboard shortcuts 1–3, arrows, Space, P, F and H; `&duration=3..120`, `&slide=logo|social|slack` and `&platform=instagram|linkedin` affect that preview only. Preview mode is not remote TV control and does not modify the saved schedule.
 
