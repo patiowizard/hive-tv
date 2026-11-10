@@ -39,6 +39,8 @@ COPY scripts ./scripts
 COPY src/data ./src/data
 COPY src/lib/schedule.ts ./src/lib/schedule.ts
 COPY src/lib/automation.ts ./src/lib/automation.ts
+COPY src/lib/calendar.ts ./src/lib/calendar.ts
+COPY src/lib/calendar-text.ts ./src/lib/calendar-text.ts
 USER 99:100
 EXPOSE 4174
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \

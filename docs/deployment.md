@@ -142,6 +142,8 @@ This section is the maintained migration inventory for the running installation.
 
 ### Change inventory
 
+Outlook calendar (implemented locally 2026-11-10, not deployed): transfer the four protected `MICROSOFT_*` settings from the local secret store to the target runtime secret store; preserve mailbox scoping and named app ownership. The API process owns startup/60-second Graph polling and in-memory token renewal/cache; no new external worker, inbound callback, hostname or persistent event file. Allow outbound HTTPS to Microsoft login/Graph. Copy `src/lib/calendar.ts` and `calendar-text.ts` with server runtime sources. Existing player settings gain a calendar entry; back up settings before rollout and remove that entry before loading settings into a pre-calendar build. Verify successful reads and excluded-mailbox access after migration. See [connector operation](microsoft-outlook.md#implemented-local-connector--2026-11-10).
+
 Optional URL-button support (deployed 2026-11-03; real button rendering unverified): rule JSON may carry `buttonLabel` and queued private-action payloads may carry `{title,url}`. Transfer the existing SQLite database intact, including deduplication and queued payloads. Older builds do not understand button snapshots: pause delivery before rollback and cancel/review those queued actions through rule edits before resuming; do not replay them on an older text-only worker. No hostname, credential, webhook, worker or external runtime dependency is added.
 
 Latest-day Slack scrolling runs entirely in the display browser. It adds no hostname, credentials, persisted settings or worker; carry the frontend build to the new server.

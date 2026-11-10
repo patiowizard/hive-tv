@@ -148,37 +148,67 @@ ul, ol { list-style: none; }
 .linkedin__qr { margin-top: 96px; width: 760px; height: 760px; padding: 48px; }
 .linkedin__aside .scan__text { margin-top: 64px; }
 
-/* ---------- slide 3: calendar ---------- */
+/* ---------- calendar (rolling week, approved 2026-11-10) ---------- */
 
-.week { position: absolute; left: 200px; top: 700px; width: 3440px; height: 1180px; display: grid; grid-template-columns: repeat(7, 1fr); }
-.day { position: relative; padding: 32px 36px 0; border-top: 10px solid var(--gold); border-left: 5px solid var(--steel); min-width: 0; }
-.day:last-child { border-right: 5px solid var(--steel); }
-.day__name { font: 700 86px/1 'Barlow Condensed', sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
-.day__number { margin-top: 8px; font: 400 144px/1 'Archivo Black', sans-serif; color: var(--white); }
-.day__events { margin-top: 24px; display: grid; gap: 28px; }
-.event__time { display: block; font: 600 86px/1.1 'Barlow', sans-serif; color: var(--gold); }
-.event__title {
-  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
-  margin-top: 8px; font: 500 86px/1.1 'Barlow', sans-serif; color: var(--white);
+/* Grid centred on the stage: (3840 - 3400) / 2 = 220 px each side. */
+.slide--calendar .slide-head { left: 220px; }
+.cal-note { margin-top: 8px; padding-left: 36px; border-left: 10px solid var(--gold); font: 500 64px/1.1 'Barlow', sans-serif; color: var(--steam); }
+.cal-grid { position: absolute; left: 220px; top: 640px; width: 3400px; height: 1440px; display: grid; }
+.cal-col { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; border-top: 10px solid var(--gold); border-left: 5px solid var(--steel); }
+.cal-col:last-child { border-right: 5px solid var(--steel); }
+.cal-sec { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 36px 32px 26px; }
+.cal-col--pair .cal-sec { padding-top: 26px; }
+.cal-col--pair .cal-sec + .cal-sec { border-top: 5px solid var(--steel); }
+.cal-sec__name { font: 700 80px/1 'Barlow Condensed', sans-serif; letter-spacing: 0.16em; color: var(--gold); }
+.cal-sec__num { margin-top: 6px; font: 400 136px/1 'Archivo Black', sans-serif; color: var(--white); }
+.cal-sec__num-inline { margin-left: 10px; font: 400 80px/1 'Archivo Black', sans-serif; letter-spacing: 0; color: var(--white); }
+.cal-sec__open { margin-top: 18px; font: 500 64px/1.1 'Barlow', sans-serif; color: var(--railway); }
+
+/* Busy days scroll; soft fades match the Slack feed. */
+.cal-sec__events {
+  --fade-top: 0px; --fade-bottom: 0px;
+  flex: 1; min-height: 0; margin-top: 12px; overflow: hidden;
+  mask-image: linear-gradient(to bottom, transparent, black var(--fade-top), black calc(100% - var(--fade-bottom)), transparent);
 }
-.event__more { font: 600 86px/1.1 'Barlow', sans-serif; color: var(--steam); }
+.cal-sec__events.fade-top { --fade-top: 140px; }
+.cal-sec__events.fade-bottom { --fade-bottom: 140px; }
 
-.day--today { margin-top: -108px; padding-top: 150px; background: var(--gold); border-top: 0; border-left-color: var(--gold); }
-.day--today + .day { border-left-color: var(--gold); }
-.day--today .day__name,
-.day--today .day__number,
-.day--today .event__time,
-.day--today .event__title,
-.day--today .event__more { color: var(--black); }
-.day__flag {
+.cal-ev { padding: 22px 0; border-top: 3px solid var(--aged); }
+.cal-ev:first-child { border-top: 0; }
+.cal-ev__time { font: 700 58px/1.1 'Barlow Condensed', sans-serif; letter-spacing: 0.02em; color: var(--gold); white-space: nowrap; }
+.cal-ev__kicker { margin-top: 4px; font: 500 50px/1.1 'Barlow', sans-serif; color: var(--steam); }
+.cal-ev__title { margin-top: 2px; font: 400 66px/1.06 'Archivo Black', sans-serif; color: var(--white); overflow-wrap: normal; word-break: normal; }
+.cal-ev__sub { margin-top: 6px; font: 500 50px/1.1 'Barlow', sans-serif; color: var(--steam); }
+
+/* Today: gold column under a black TODAY flag. */
+.cal-col--today { margin-top: -108px; padding-top: 108px; background: var(--gold); border-top: 0; border-left-color: var(--gold); }
+.cal-col--today + .cal-col { border-left-color: var(--gold); }
+.cal-col__flag {
   position: absolute; left: 0; top: 0; right: 0; height: 108px; display: flex; align-items: center; justify-content: center;
   background: var(--black); color: var(--gold); border: 5px solid var(--gold); border-bottom: 0;
-  font: 700 86px/1 'Barlow Condensed', sans-serif; letter-spacing: 0.3em; text-transform: uppercase;
+  font: 700 80px/1 'Barlow Condensed', sans-serif; letter-spacing: 0.3em; text-transform: uppercase;
 }
+.cal-sec--today .cal-sec__name, .cal-sec--today .cal-sec__num, .cal-sec--today .cal-sec__num-inline,
+.cal-sec--today .cal-ev__time, .cal-sec--today .cal-ev__title, .cal-sec--today .cal-sec__open { color: var(--black); }
+.cal-sec--today .cal-ev__kicker, .cal-sec--today .cal-ev__sub { color: rgb(0 0 0 / 0.72); }
+.cal-sec--today .cal-ev { border-top-color: rgb(0 0 0 / 0.3); }
+/* A weekend pair that contains today keeps the other day on black. */
+.cal-col--today .cal-sec:not(.cal-sec--today) { background: var(--black); }
 
-.cal-note {
-  position: absolute; left: 200px; top: 1960px; padding-left: 44px; border-left: 12px solid var(--gold);
-  font: 500 86px/1.1 'Barlow', sans-serif; color: var(--white);
+/* Happening now: black card with the brand's cut corners, inset in the gold column. */
+.cal-sec--today .cal-ev--now {
+  margin: 6px -12px 14px; padding: 28px 52px 34px; background: var(--black); border-top: 0;
+  clip-path: polygon(36px 0, 100% 0, 100% calc(100% - 36px), calc(100% - 36px) 100%, 0 100%, 0 36px);
+}
+.cal-sec--today .cal-ev--now + .cal-ev { border-top: 0; }
+.cal-sec--today .cal-ev--now .cal-ev__time { color: var(--gold); }
+.cal-sec--today .cal-ev--now .cal-ev__title { color: var(--white); }
+.cal-sec--today .cal-ev--now .cal-ev__kicker, .cal-sec--today .cal-ev--now .cal-ev__sub { color: var(--steam); }
+.cal-ev__live {
+  display: inline-flex; align-items: center; height: 64px; margin-bottom: 16px; padding: 0 34px;
+  background: var(--gold); color: var(--black);
+  font: 700 46px/1 'Barlow Condensed', sans-serif; letter-spacing: 0.16em; text-transform: uppercase;
+  clip-path: polygon(16px 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
 }
 
 /* ---------- slide 4: slack ---------- */

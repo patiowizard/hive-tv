@@ -44,10 +44,12 @@ export function socialData(file = SOCIAL_FILE): DisplayData['social'] {
   return { status: 'ok', latest: { instagram: post('instagram'), linkedin: post('linkedin') } };
 }
 
-export function displayData(feed: Feed | null, socialFile = SOCIAL_FILE): DisplayData {
+export interface CalendarFeed { snapshot(): DisplayData['calendar'] }
+
+export function displayData(feed: Feed | null, socialFile = SOCIAL_FILE, calendar: CalendarFeed | null = null): DisplayData {
   return {
     social: socialData(socialFile),
-    calendar: { status: 'not-configured', events: [] },
+    calendar: calendar?.snapshot() || { status: 'not-configured', events: [] },
     slack: feed?.snapshot() || { status: 'not-configured', announcements: [], socialEvents: [] },
   };
 }
@@ -72,7 +74,7 @@ async function sendMedia(req: IncomingMessage, res: ServerResponse, file: string
   res.end(req.method === 'HEAD' ? undefined : content);
 }
 
-export function createDisplayServer(config: ServerConfig, feed: Feed | null, distPath: string, now = Date.now) {
+export function createDisplayServer(config: ServerConfig, feed: Feed | null, distPath: string, now = Date.now, calendar: CalendarFeed | null = null) {
   const failures = new Map<string, { count: number; until: number }>();
   const allowedHosts = new Set([`localhost:${config.port}`, `127.0.0.1:${config.port}`, `[::1]:${config.port}`, 'localhost:5173', '127.0.0.1:5173', 'localhost:4173', '127.0.0.1:4173']);
   if (config.publicOrigin) allowedHosts.add(new URL(config.publicOrigin).host);
@@ -264,7 +266,7 @@ export function createDisplayServer(config: ServerConfig, feed: Feed | null, dis
         const isDisplay = config.publicDisplay || !config.requireAuth || validSession(req.headers.cookie, config.displayKey, now());
         if (!isDisplay && !isAdmin) return json(res, 401, { error: 'display_locked' });
         if (req.method === 'GET' && path === '/api/player') return json(res, 200, { settings: await store.snapshot(), serverTime: now() });
-        if (req.method === 'GET' && path === '/api/display') return json(res, 200, displayData(feed, join(config.stateDir, 'social.json')));
+        if (req.method === 'GET' && path === '/api/display') return json(res, 200, displayData(feed, join(config.stateDir, 'social.json'), calendar));
         if (req.method === 'GET' && path === '/api/status') return json(res, 200, { slack: feed?.diagnostics() || { configured: false }, missingFields: config.missingSlackFields });
         if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, { error: 'method_not_allowed' });
         if (path.startsWith('/api/uploads/')) {

@@ -1,3 +1,4 @@
+import { CalendarSlide } from '../components/CalendarSlide.tsx';
 import { ClockSlide } from '../components/ClockSlide.tsx';
 import { memo, useEffect } from 'react';
 import { LogoSlide } from '../components/LogoSlide.tsx';
@@ -21,6 +22,7 @@ import { StableImage } from './StableImage.tsx';
 const DisplayLogo = memo(LogoSlide);
 const DisplaySocial = memo(SocialSlide);
 const DisplaySlack = memo(SlackSlide);
+const DisplayCalendar = memo(CalendarSlide);
 const DisplayImage = memo(StableImage);
 
 function DisplayContent({ settings, clockOffset }: { settings: PlayerSettings; clockOffset: number }) {
@@ -43,6 +45,7 @@ function DisplayContent({ settings, clockOffset }: { settings: PlayerSettings; c
         style={{ transitionDuration: `${position.fadeMs}ms` }} aria-hidden={!active} inert={!active}>
         {slide.kind === 'logo' ? <DisplayLogo imageUrl={slide.imageUrl} />
           : slide.kind === 'clock' ? <ClockSlide now={now} />
+          : slide.kind === 'calendar' ? <DisplayCalendar data={data.calendar} active={active} now={Math.floor(now / 15_000) * 15_000} />
           : slide.kind === 'social' ? <DisplaySocial data={data.social} platform={platform} active={active} budgetMs={budgetMs} />
           : slide.kind === 'slack' ? <DisplaySlack data={data.slack} channel={channel} active={active} now={Math.floor(now / 15_000) * 15_000} />
           : <section className="slide slide--logo"><DisplayImage src={slide.imageUrl} alt={slide.title} /></section>}

@@ -4,6 +4,7 @@ import { isAbsolute, join } from 'node:path';
 import { parseEnv } from 'node:util';
 import type { SocialConfig } from './social/meta.ts';
 import type { SlackPollerConfig } from './slack.ts';
+import type { CalendarPollerConfig } from './calendar.ts';
 import type { UnifiedConfig } from './social/unified.ts';
 
 export interface ServerConfig {
@@ -17,6 +18,7 @@ export interface ServerConfig {
   requireAuth: boolean;
   slack: SlackPollerConfig | null;
   missingSlackFields: string[];
+  calendar: CalendarPollerConfig | null;
   configPath: string;
   social?: SocialConfig;
   unified?: UnifiedConfig;
@@ -81,6 +83,23 @@ export function parseConfig(env: NodeJS.ProcessEnv, configPath = '(environment)'
     maxMessages: 12,
     resolveNames: env.SLACK_RESOLVE_NAMES !== 'false',
   };
+  // Outlook calendar (Microsoft Graph, app-only). All four values or none.
+  const microsoft = ['MICROSOFT_TENANT_ID', 'MICROSOFT_CLIENT_ID', 'MICROSOFT_CLIENT_SECRET', 'MICROSOFT_CALENDAR_MAILBOX'].map(name => env[name]?.trim() || '');
+  let calendar: CalendarPollerConfig | null = null;
+  if (microsoft.some(Boolean)) {
+    const [tenantId, clientId, clientSecret, mailbox] = microsoft as [string, string, string, string];
+    const guid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!guid.test(tenantId) || !guid.test(clientId)) throw new Error('MICROSOFT_TENANT_ID and MICROSOFT_CLIENT_ID must be GUIDs');
+    if (!clientSecret) throw new Error('Set MICROSOFT_CLIENT_SECRET');
+    if (!/^[^\s@/]+@[^\s@/]+\.[a-z]{2,}$/i.test(mailbox)) throw new Error('Invalid MICROSOFT_CALENDAR_MAILBOX');
+    calendar = {
+      tenantId, clientId, clientSecret, mailbox,
+      pollIntervalMs: integer(env.CALENDAR_POLL_SECONDS, 60, 30, 3600, 'CALENDAR_POLL_SECONDS') * 1000,
+      staleAfterMs: 30 * 60 * 1000,
+      timeZone: 'America/Indiana/Indianapolis',
+      windowDays: 8,
+    };
+  }
   const accountId = env.HIVE_INSTAGRAM_ACCOUNT_ID?.trim() || '';
   if (accountId && !/^\d{1,40}$/.test(accountId)) throw new Error('Invalid HIVE_INSTAGRAM_ACCOUNT_ID');
   const webhookAccountId = env.HIVE_INSTAGRAM_WEBHOOK_ACCOUNT_ID?.trim() || accountId;
@@ -97,7 +116,7 @@ export function parseConfig(env: NodeJS.ProcessEnv, configPath = '(environment)'
     unified = { appId: appId!, configId: configId!, appSecret, ...(webhookAccountId ? { expectedAccountId: webhookAccountId } : {}) };
     social.unified = unified;
   }
-  return { social, unified, host, port, publicOrigin, displayKey, adminKey, publicDisplay, stateDir, requireAuth, slack, missingSlackFields, configPath };
+  return { social, unified, host, port, publicOrigin, displayKey, adminKey, publicDisplay, stateDir, requireAuth, slack, missingSlackFields, calendar, configPath };
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {

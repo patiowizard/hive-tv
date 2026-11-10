@@ -126,10 +126,16 @@ export function msUntilNextLocalMidnight(instantMs: number, timeZone: string): n
  */
 export interface CalendarEvent {
   id: string;
+  /** Big name; see lib/calendar-text.ts for how the Outlook subject is split. */
   title: string;
+  /** Small label above the title ("Fireside Chat"). */
+  kicker?: string;
+  /** Trailing "(...)" from the subject ("Optional · Weekly"). */
+  detail?: string;
   allDay: boolean;
   start: string;
   end: string;
+  /** Cleaned room ("BHEE 280F"); online meetings are omitted. */
   location?: string;
 }
 
@@ -175,4 +181,57 @@ export function eventsByDay(
 /** "9:30 AM" in the display zone. */
 export function formatClock(instant: string, timeZone: string): string {
   return new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' }).format(Date.parse(instant));
+}
+
+/** Today plus the next six days; a trailing Saturday pulls in its Sunday so the weekend stays together. */
+export function rollingDays(instantMs: number, timeZone: string): WeekDay[] {
+  const today = civilDateOf(instantMs, timeZone);
+  const todayKey = dateKey(today);
+  const count = weekdayIndexOf(addDays(today, 6)) === 5 ? 8 : 7;
+  return Array.from({ length: count }, (_, offset) => {
+    const date = addDays(today, offset);
+    const key = dateKey(date);
+    return { ...date, key, weekdayIndex: weekdayIndexOf(date), isToday: key === todayKey };
+  });
+}
+
+/** Columns for the slide: each day alone, except Saturday and Sunday share one when both are shown. */
+export function dayColumns(days: readonly WeekDay[]): WeekDay[][] {
+  const columns: WeekDay[][] = [];
+  for (let i = 0; i < days.length; i++) {
+    const day = days[i]!;
+    const next = days[i + 1];
+    if (day.weekdayIndex === 5 && next?.weekdayIndex === 6) { columns.push([day, next]); i++; }
+    else columns.push([day]);
+  }
+  return columns;
+}
+
+/**
+ * Events for each shown day, earliest first. A timed event belongs to the day
+ * it starts, so an evening that runs past midnight is not repeated the next
+ * day; events lasting 24 hours or more, and all-day events, cover each day.
+ * Finished events are dropped.
+ */
+export function upcomingByDay(
+  events: readonly CalendarEvent[],
+  days: readonly WeekDay[],
+  instantMs: number,
+  timeZone: string,
+): Map<string, CalendarEvent[]> {
+  const grouped = new Map<string, CalendarEvent[]>(days.map((day) => [day.key, []]));
+  const todayKey = dateKey(civilDateOf(instantMs, timeZone));
+  for (const event of events) {
+    const long = event.allDay || Date.parse(event.end) - Date.parse(event.start) >= 86_400_000;
+    const ended = event.allDay ? eventDayRange(event, timeZone).last < todayKey : Date.parse(event.end) <= instantMs;
+    if (ended) continue;
+    const range = long ? eventDayRange(event, timeZone) : (() => { const first = dateKey(civilDateOf(Date.parse(event.start), timeZone)); return { first, last: first }; })();
+    for (const day of days) {
+      if (day.key >= range.first && day.key <= range.last) grouped.get(day.key)!.push(event);
+    }
+  }
+  for (const list of grouped.values()) {
+    list.sort((a, b) => Number(b.allDay) - Number(a.allDay) || Date.parse(a.start) - Date.parse(b.start));
+  }
+  return grouped;
 }

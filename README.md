@@ -29,7 +29,7 @@ npm start                      # compiled UI and API on :4174
 node scripts/production.mjs     # API plus initial/ten-minute social refresh
 ```
 
-`npm start` serves the app only; use the production runner/container for unattended social updates. Setup/connector details: [Slack](docs/slack.md), [social](docs/social.md), [Microsoft, deferred](docs/microsoft-outlook.md). Source credentials and admin codes stay in private configuration outside git. Defaults require a display login when Slack is configured; production explicitly sets `HIVE_PUBLIC_DISPLAY=true`. `HIVE_ADMIN_ACCESS_KEY` is always separate.
+`npm start` serves the app only; use the production runner/container for unattended social updates. Setup/connector details: [Slack](docs/slack.md), [social](docs/social.md), [Outlook calendar](docs/microsoft-outlook.md). Source credentials and admin codes stay in private configuration outside git. Defaults require a display login when Slack is configured; production explicitly sets `HIVE_PUBLIC_DISPLAY=true`. `HIVE_ADMIN_ACCESS_KEY` is always separate.
 
 ## Carousel media fix — 2026-11-03 (deployed)
 
@@ -41,7 +41,7 @@ The initial schedule is HIVE artwork → social → Slack, each 120 seconds, wit
 
 The player uses a shared server-time anchor, so reloads and suspended clients catch up to the same schedule. Settings and holds survive server restarts. Unchanged settings polling does not remount the content. Image replacement waits for decoding and retains the previous working image if replacement fails. Images use contain sizing on black without cropping/stretching.
 
-The native stage is 3840 × 2160, uniformly scaled and letterboxed. The supplied default HIVE artwork remains unmodified. Reduced motion uses cuts. Microsoft calendar remains excluded while access and implementation are pending.
+The native stage is 3840 × 2160, uniformly scaled and letterboxed. The supplied default HIVE artwork remains unmodified. Reduced motion uses cuts. The local calendar implementation adds a rolling Outlook week with today first, stacked weekends and scrolling busy days. It is not deployed yet.
 
 Normal `/display` has no operator controls. For local review, `/display?preview=1` enables the legacy independent preview toolbar, keyboard shortcuts 1–3, arrows, Space, P, F and H; `&duration=3..120`, `&slide=logo|social|slack` and `&platform=instagram|linkedin` affect that preview only. Preview mode is not remote TV control and does not modify the saved schedule.
 
@@ -56,9 +56,10 @@ Normal `/display` has no operator controls. For local review, `/display?preview=
 | `src/lib/player-schedule.ts` | Variable slide timing, fades, holds and platform alternation |
 | `src/data/settings.ts` | Shared player/API contract |
 | `src/hooks/usePlayerSettings.ts` | Serial two-second schedule polling and server clock correction |
-| `src/components/` | Reusable slide content; calendar component remains dormant |
+| `src/components/` | Reusable slide content, including the rolling calendar |
 | `server/player.ts` | Validated atomic settings/upload persistence |
 | `server/http.ts`, `server/session.ts` | Read/write role separation, HTTP and signed sessions |
+| `server/calendar.ts` | Read-only Outlook polling, token reuse and stale expiry |
 | `server/slack.ts` | Fixed-allowlist read-only Slack polling and stale expiry |
 | `scripts/fetch-social.mjs` | Ten-minute source refresh and cached post/QR updates |
 | `scripts/production.mjs` | Non-overlapping refresh worker and API supervision |

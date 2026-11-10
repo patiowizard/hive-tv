@@ -7,7 +7,7 @@ import { enabledSlides, playerPositionAt, serverClockOffset } from '../src/lib/p
 function settings(): PlayerSettings {
   const result = structuredClone(DEFAULT_SETTINGS);
   // These timing fixtures exercise the original three-slot schedule.
-  result.slides = result.slides.filter(slide => slide.kind !== 'clock');
+  result.slides = result.slides.filter(slide => slide.kind !== 'clock' && slide.kind !== 'calendar');
   result.slides[0]!.durationSeconds = 10;
   result.slides[1]!.durationSeconds = 20;
   result.slides[2]!.durationSeconds = 30;

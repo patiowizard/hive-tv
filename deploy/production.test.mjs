@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { supervise } from '../scripts/production.mjs';
 
-test('runtime Docker sources include every module needed to import the Social worker', () => {
+test('runtime Docker sources include modules needed by Social and calendar services', () => {
   const root = fileURLToPath(new URL('../', import.meta.url));
   const staged = mkdtempSync(join(tmpdir(), 'hive-runtime-'));
   try {
@@ -21,7 +21,7 @@ test('runtime Docker sources include every module needed to import the Social wo
       mkdirSync(dirname(target), { recursive: true });
       cpSync(join(root, match[1]), target, { recursive: true });
     }
-    const result = spawnSync(process.execPath, ['--input-type=module', '-e', "await import('./server/social/service.ts')"], { cwd: staged, encoding: 'utf8' });
+    const result = spawnSync(process.execPath, ['--input-type=module', '-e', "await import('./server/social/service.ts'); await import('./server/calendar.ts'); await import('./server/config.ts')"], { cwd: staged, encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
   } finally { rmSync(staged, { recursive: true, force: true }); }
 });
