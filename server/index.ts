@@ -1,4 +1,4 @@
-import { dirname, resolve } from 'node:path';
+import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfig } from './config.ts';
 import { createDisplayServer } from './http.ts';
@@ -8,7 +8,7 @@ import { CalendarPoller } from './calendar.ts';
 try {
   const config = loadConfig();
   const feed = config.slack ? new SlackPoller(config.slack, { log: code => console.warn(`Slack status: ${code}`) }) : null;
-  const calendar = config.calendar ? new CalendarPoller(config.calendar, { log: code => console.warn(`Calendar status: ${code}`) }) : null;
+  const calendar = config.calendar ? new CalendarPoller(config.calendar, { cachePath: join(config.stateDir, 'calendar.json'), log: code => console.warn(`Calendar status: ${code}`) }) : null;
   const server = createDisplayServer(config, feed, resolve(dirname(fileURLToPath(import.meta.url)), '../dist'), Date.now, calendar);
   server.on('error', () => { console.error('HIVE TV server could not start; check host and port.'); process.exitCode = 1; feed?.stop(); calendar?.stop(); });
   server.listen(config.port, config.host, () => {

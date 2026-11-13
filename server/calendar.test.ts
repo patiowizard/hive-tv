@@ -1,3 +1,6 @@
+import { mkdtempSync, readFileSync, writeFileSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CalendarPoller, toCalendarEvent, wallTimeToIso } from './calendar.ts';
@@ -7,7 +10,7 @@ import { parseConfig } from './config.ts';
 const TZ = 'America/Indiana/Indianapolis';
 const CONFIG = {
   tenantId: '4130bd39-7c53-419c-b1e5-8758d6d63f21', clientId: '75d8064e-052c-4d1d-9c90-ab2f6afea97a',
-  clientSecret: 'test-secret', mailbox: 'HIVE@purdue.edu', pollIntervalMs: 60_000, staleAfterMs: 30 * 60_000, timeZone: TZ, windowDays: 8,
+  clientSecret: 'test-secret', mailbox: 'HIVE@purdue.edu', pollIntervalMs: 60_000, timeZone: TZ, windowDays: 8,
 };
 
 test('wall-clock times convert to instants on both sides of daylight saving', () => {
@@ -42,7 +45,7 @@ const json = (body: unknown, status = 200) => () => new Response(JSON.stringify(
 const token = json({ access_token: 't', expires_in: 3600 });
 const event = { id: 'e1', subject: 'Hack Night', isAllDay: false, start: { dateTime: '2026-11-13T20:00:00' }, end: { dateTime: '2026-11-13T23:00:00' }, location: { displayName: 'BHEE 270' } };
 
-test('a sync reads one mailbox, reuses its token and goes stale after 30 minutes', async () => {
+test('a sync reads one mailbox, reuses its token and retains its last snapshot throughout an outage', async () => {
   let now = Date.parse('2026-11-10T15:00:00Z');
   const graph = fakeGraph([token, json({ value: [event] }), json({ value: [event, { ...event, id: 'e2', subject: 'Coffee with Coach' }] })]);
   const poller = new CalendarPoller(CONFIG, { fetch: graph.fetch, now: () => now });
@@ -53,8 +56,11 @@ test('a sync reads one mailbox, reuses its token and goes stale after 30 minutes
   await poller.sync();
   assert.equal(graph.calls.length, 3, 'token is cached between syncs');
   assert.equal(poller.snapshot().events.length, 2);
-  now += 31 * 60_000;
-  assert.deepEqual(poller.snapshot(), { status: 'unavailable', events: [] });
+  now += 3 * 24 * 60 * 60_000;
+  await assert.rejects(poller.sync());
+  assert.equal(poller.snapshot().status, 'ok');
+  assert.equal(poller.snapshot().events.length, 2);
+  assert.equal(poller.diagnostic().lastSyncedAt, '2026-11-10T15:00:00.000Z');
 });
 
 test('failures report sanitized codes and never upstream text', async () => {
@@ -85,4 +91,36 @@ test('Microsoft settings are all-or-nothing and validated', () => {
   assert.throws(() => parseConfig({ ...full, MICROSOFT_CLIENT_SECRET: '' }), /MICROSOFT_CLIENT_SECRET/);
   assert.throws(() => parseConfig({ ...full, MICROSOFT_TENANT_ID: 'purdue' }), /GUID/);
   assert.throws(() => parseConfig({ ...full, CALENDAR_POLL_SECONDS: '5' }), /CALENDAR_POLL_SECONDS/);
+});
+
+
+test('calendar cache survives restart, rejects a different mailbox and replaces on a successful empty read', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'hive-calendar-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const cachePath = join(dir, 'calendar.json');
+  const now = () => Date.parse('2026-11-12T15:00:00Z');
+  const first = new CalendarPoller(CONFIG, { cachePath, now, fetch: fakeGraph([token, json({ value: [event] })]).fetch });
+  await first.sync();
+  assert.equal(statSync(cachePath).mode & 0o777, 0o600);
+  const saved = readFileSync(cachePath, 'utf8');
+  assert.equal(saved.includes('test-secret'), false);
+  const restarted = new CalendarPoller(CONFIG, { cachePath, now, fetch: fakeGraph([token, json({}, 503)]).fetch });
+  await assert.rejects(restarted.sync(), /rate_limited/);
+  assert.deepEqual(restarted.snapshot(), first.snapshot());
+  assert.equal(readFileSync(cachePath, 'utf8'), saved, 'failed reads preserve the on-disk snapshot');
+  assert.equal(new CalendarPoller({ ...CONFIG, mailbox: 'other@purdue.edu' }, { cachePath, now }).snapshot().status, 'unavailable');
+  const recovered = new CalendarPoller(CONFIG, { cachePath, now, fetch: fakeGraph([token, json({ value: [] })]).fetch });
+  await recovered.sync();
+  assert.deepEqual(new CalendarPoller(CONFIG, { cachePath, now }).snapshot(), { status: 'ok', events: [] });
+  writeFileSync(cachePath, '{broken');
+  assert.equal(new CalendarPoller(CONFIG, { cachePath, now }).snapshot().status, 'unavailable');
+});
+
+test('cache write failure keeps live events available', async () => {
+  const codes: CalendarCode[] = [];
+  const poller = new CalendarPoller(CONFIG, { cachePath: '/dev/null/calendar.json', log: code => codes.push(code),
+    fetch: fakeGraph([token, json({ value: [event] })]).fetch });
+  await poller.sync();
+  assert.equal(poller.snapshot().events.length, 1);
+  assert.ok(codes.includes('cache_write_failed'));
 });

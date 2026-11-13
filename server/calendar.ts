@@ -1,3 +1,5 @@
+import { readFileSync, writeFileSync, renameSync, mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
 import type { DisplayData } from '../src/data/types.ts';
 import type { CalendarEvent } from '../src/lib/calendar.ts';
 import { civilDateOf, startOfCivilDay, zonedParts } from '../src/lib/calendar.ts';
@@ -16,18 +18,16 @@ export interface CalendarPollerConfig {
   clientSecret: string;
   mailbox: string;
   pollIntervalMs: number;
-  /** Older than this without a successful sync, the slide says "unavailable" instead of showing old events. */
-  staleAfterMs: number;
   timeZone: string;
   /** Days fetched from local midnight today; the slide shows up to eight. */
   windowDays: number;
 }
 
 export type CalendarCode = 'waiting' | 'stopped' | 'auth_failed' | 'access_denied' | 'mailbox_not_found'
-  | 'rate_limited' | 'timeout' | 'request_failed' | 'invalid_response';
+  | 'rate_limited' | 'timeout' | 'request_failed' | 'invalid_response' | 'cache_read_failed' | 'cache_write_failed';
 
 type Fetch = typeof fetch;
-export interface CalendarPollerOptions { fetch?: Fetch; now?: () => number; log?: (code: CalendarCode) => void }
+export interface CalendarPollerOptions { fetch?: Fetch; now?: () => number; log?: (code: CalendarCode) => void; cachePath?: string }
 type ObjectValue = Record<string, unknown>;
 const GRAPH = 'https://graph.microsoft.com/v1.0';
 const MAX_PAGES = 5;
@@ -88,13 +88,57 @@ export class CalendarPoller {
   constructor(config: CalendarPollerConfig, options: CalendarPollerOptions = {}) {
     this.config = config;
     this.options = options;
+    this.restoreCache();
   }
 
   private get now() { return this.options.now?.() ?? Date.now(); }
 
   snapshot(): DisplayData['calendar'] {
-    const fresh = this.lastSyncedAt !== null && this.now - this.lastSyncedAt <= this.config.staleAfterMs;
-    return fresh ? { status: 'ok', events: this.events.map((event) => ({ ...event })) } : { status: 'unavailable', events: [] };
+    return this.lastSyncedAt !== null ? { status: 'ok', events: this.events.map((event) => ({ ...event })) } : { status: 'unavailable', events: [] };
+  }
+
+  private get cacheIdentity() {
+    return `${this.config.tenantId}/${this.config.clientId}/${this.config.mailbox.toLowerCase()}`;
+  }
+
+  /** Restore only normalized display fields from the same configured mailbox/app. */
+  private restoreCache(): void {
+    if (!this.options.cachePath) return;
+    try {
+      const saved: unknown = JSON.parse(readFileSync(this.options.cachePath, 'utf8'));
+      if (!isObject(saved) || saved.version !== 1 || saved.identity !== this.cacheIdentity
+        || typeof saved.lastSyncedAt !== 'number' || !Number.isFinite(saved.lastSyncedAt)
+        || saved.lastSyncedAt < 0 || saved.lastSyncedAt > this.now
+        || !Array.isArray(saved.events) || saved.events.length > MAX_PAGES * 200) throw new Error('Invalid cache');
+      const events = saved.events.map((event): CalendarEvent => {
+        if (!isObject(event) || typeof event.id !== 'string' || typeof event.title !== 'string'
+          || typeof event.allDay !== 'boolean' || typeof event.start !== 'string' || typeof event.end !== 'string'
+          || !Number.isFinite(Date.parse(event.start)) || !Number.isFinite(Date.parse(event.end))
+          || ['kicker', 'detail', 'location'].some(key => event[key] !== undefined && typeof event[key] !== 'string')) throw new Error('Invalid event');
+        return { id: event.id, title: event.title, allDay: event.allDay, start: event.start, end: event.end,
+          ...(typeof event.kicker === 'string' ? { kicker: event.kicker } : {}),
+          ...(typeof event.detail === 'string' ? { detail: event.detail } : {}),
+          ...(typeof event.location === 'string' ? { location: event.location } : {}) };
+      });
+      this.events = events;
+      this.lastSyncedAt = saved.lastSyncedAt;
+    } catch (error) {
+      if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) this.options.log?.('cache_read_failed');
+    }
+  }
+
+  private saveCache(): void {
+    if (!this.options.cachePath) return;
+    try {
+      mkdirSync(dirname(this.options.cachePath), { recursive: true, mode: 0o700 });
+      const temporary = `${this.options.cachePath}.${process.pid}.tmp`;
+      writeFileSync(temporary, JSON.stringify({ version: 1, identity: this.cacheIdentity,
+        lastSyncedAt: this.lastSyncedAt, events: this.events }), { mode: 0o600 });
+      renameSync(temporary, this.options.cachePath);
+    } catch {
+      // A disk failure must not discard a successful live read or expose filesystem details.
+      this.options.log?.('cache_write_failed');
+    }
   }
 
   /** Sanitized state for logs and status checks; never contains upstream text. */
@@ -157,6 +201,7 @@ export class CalendarPoller {
     this.events = mergeDuplicates(collected);
     this.lastSyncedAt = this.now;
     this.error = 'waiting';
+    this.saveCache();
   }
 
   private async graph(url: string, retried = false): Promise<ObjectValue> {

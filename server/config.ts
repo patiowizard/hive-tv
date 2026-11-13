@@ -95,7 +95,6 @@ export function parseConfig(env: NodeJS.ProcessEnv, configPath = '(environment)'
     calendar = {
       tenantId, clientId, clientSecret, mailbox,
       pollIntervalMs: integer(env.CALENDAR_POLL_SECONDS, 60, 30, 3600, 'CALENDAR_POLL_SECONDS') * 1000,
-      staleAfterMs: 30 * 60 * 1000,
       timeZone: 'America/Indiana/Indianapolis',
       windowDays: 8,
     };

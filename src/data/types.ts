@@ -7,7 +7,7 @@ import type { Platform } from '../lib/schedule.ts';
  * raw API payloads stay on the server (see docs/architecture.md).
  */
 
-/** not-configured: no source wired up yet. ok: last sync succeeded (the list may still be empty). unavailable: sync has failed for too long to trust old content. */
+/** not-configured: no source wired up yet. ok: usable snapshot (may be empty; calendar retains its last successful read during outages). unavailable: no usable snapshot under the source’s retention policy. */
 export type SourceStatus = 'not-configured' | 'ok' | 'unavailable';
 
 export interface SocialMediaItem {
